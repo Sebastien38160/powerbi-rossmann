@@ -8,7 +8,7 @@ en quelques secondes. Chaque page s'ouvre sur un message clé en une phrase.
 Chaque titre de graphique dit ce que montre le graphique. Des infobulles
 expliquent les chiffres en langage simple.
 
-![Page d'accueil](images/page1-accueil.png)
+
 
 ---
 
