@@ -58,7 +58,7 @@ table Dim_Prévisions
 		mode: import
 		source =
 				let
-				    Source = Csv.Document(File.Contents("C:\Users\sebas\Downloads\archive\test.csv"),[Delimiter=",", Columns=8, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    Source = Csv.Document(File.Contents(DossierSource & "test.csv"),[Delimiter=",", Columns=8, Encoding=1252, QuoteStyle=QuoteStyle.None]),
 				    #"En-têtes promus" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
 				    #"Type modifié" = Table.TransformColumnTypes(#"En-têtes promus",{
 				        {"Id", Int64.Type},
@@ -70,7 +70,6 @@ table Dim_Prévisions
 				        {"StateHoliday", Int64.Type},
 				        {"SchoolHoliday", Int64.Type}
 				    }),
-				    // Modification du Code M, pour le renommage noms des colonnes de cette table
 				    #"Colonnes renommées" = Table.RenameColumns(#"Type modifié",{
 				        {"Id", "ID Test"},
 				        {"Store", "ID Magasin"},

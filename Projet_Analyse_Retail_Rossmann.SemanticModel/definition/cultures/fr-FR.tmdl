@@ -196,6 +196,16 @@ cultureInfo fr-FR
 			            },
 			            "Weight": 0.591
 			          }
+			        },
+			        {
+			          "Type": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
 			        }
 			      ]
 			    },
@@ -1195,16 +1205,6 @@ cultureInfo fr-FR
 			          "annee mois": {
 			            "State": "Generated"
 			          }
-			        },
-			        {
-			          "Année Mois": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
 			        }
 			      ]
 			    },
@@ -1349,6 +1349,16 @@ cultureInfo fr-FR
 			            },
 			            "Weight": 0.727
 			          }
+			        },
+			        {
+			          "Cette année": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
 			        }
 			      ]
 			    },
@@ -1364,16 +1374,6 @@ cultureInfo fr-FR
 			        {
 			          "nombre de ventes": {
 			            "State": "Generated"
-			          }
-			        },
-			        {
-			          "Jours-magasins ouverts": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -1406,6 +1406,26 @@ cultureInfo fr-FR
 			        {
 			          "CA moyen par jour": {
 			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "Ventes d'un magasin par jour": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Ventes par jour": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -1585,7 +1605,7 @@ cultureInfo fr-FR
 			          }
 			        },
 			        {
-			          "CA N-1": {
+			          "L'an dernier": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -1628,6 +1648,16 @@ cultureInfo fr-FR
 			              "Agent": "Thesaurus"
 			            },
 			            "Weight": 0.748
+			          }
+			        },
+			        {
+			          "Évolution": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -2157,16 +2187,6 @@ cultureInfo fr-FR
 			            },
 			            "Weight": 0.9
 			          }
-			        },
-			        {
-			          "% Efficacité Promo": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
 			        }
 			      ]
 			    },
@@ -2199,6 +2219,26 @@ cultureInfo fr-FR
 			          "nombre de magasins actifs": {
 			            "State": "Generated"
 			          }
+			        },
+			        {
+			          "Magasins dans les données": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Magasins": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
 			        }
 			      ]
 			    },
@@ -2214,16 +2254,6 @@ cultureInfo fr-FR
 			        {
 			          "CA moyen par magasin": {
 			            "State": "Generated"
-			          }
-			        },
-			        {
-			          "CA Moyen Mag": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -5556,16 +5586,6 @@ cultureInfo fr-FR
 			          "CA par jour ouvert": {
 			            "State": "Generated"
 			          }
-			        },
-			        {
-			          "CA Jour Ouvert": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
 			        }
 			      ]
 			    },
@@ -5581,16 +5601,6 @@ cultureInfo fr-FR
 			        {
 			          "CA par jour ouvert N-1": {
 			            "State": "Generated"
-			          }
-			        },
-			        {
-			          "CA  Ouvert N-1": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -5627,6 +5637,16 @@ cultureInfo fr-FR
 			              "Agent": "Thesaurus"
 			            },
 			            "Weight": 0.748
+			          }
+			        },
+			        {
+			          "Évolution par magasin": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -6029,6 +6049,16 @@ cultureInfo fr-FR
 			          "clients par jour ouvert": {
 			            "State": "Generated"
 			          }
+			        },
+			        {
+			          "Passages par jour": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
 			        }
 			      ]
 			    },
@@ -6406,6 +6436,111 @@ cultureInfo fr-FR
 			        {
 			          "_titre dynamique graphiques 2 FormatString": {
 			            "State": "Generated"
+			          }
+			        }
+			      ]
+			    },
+			    "table_mesures.écart_ca_jour_vs_réseau_": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Mesures",
+			          "ConceptualProperty": "Écart CA Jour vs Réseau %"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Écart à la moyenne": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_calendrier.mois_annee_court": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Calendrier",
+			          "ConceptualProperty": "Mois Annee Court"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Mois": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_mesures.tableau_ventes": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Mesures",
+			          "ConceptualProperty": "Tableau Ventes"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Chiffre d'affaires": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_mesures.tableau_ventes_an_dernier": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Mesures",
+			          "ConceptualProperty": "Tableau Ventes An Dernier"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "L'an dernier": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_magasin.type_de_magasin_libellé": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Magasin",
+			          "ConceptualProperty": "Type de magasin libellé"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Type de magasin": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
 			          }
 			        }
 			      ]

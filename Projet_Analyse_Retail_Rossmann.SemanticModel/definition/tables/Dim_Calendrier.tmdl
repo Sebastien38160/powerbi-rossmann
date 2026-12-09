@@ -111,7 +111,7 @@ table Dim_Calendrier
 		sortByColumn: 'Jour Semaine No'
 
 	column 'Est Weekend'
-		formatString: """TRUE"";""TRUE"";""FALSE"""
+		formatString: """Oui"";""Oui"";""Non"""
 		lineageTag: bed7d439-b10a-499e-ab91-09266a5eaaad
 		summarizeBy: none
 		isNameInferred
@@ -150,6 +150,20 @@ table Dim_Calendrier
 		sourceColumn: [Annee Trimestre No]
 
 		annotation SummarizationSetBy = Automatic
+
+	/// VRAI pour les dates couvertes par les ventes (jusqu'au 31/07/2015). Sert à limiter les comparaisons N-1 à la période réellement renseignée.
+	column 'Avec ventes' = Dim_Calendrier[Date] <= MAX ( 'Fait_Historique des ventes'[Date] )
+		dataType: boolean
+		isHidden
+		lineageTag: 3a058820-5812-4ac5-90bd-1d7411886edd
+		summarizeBy: none
+
+	/// Libellé court du mois pour les axes (ex. janv. 13), trié chronologiquement
+	column 'Mois Annee Court' = FORMAT ( Dim_Calendrier[Date], "mmm yy", "fr-FR" )
+		dataType: string
+		lineageTag: 2466cf7f-1a8d-4e2a-9dda-86005a0a9688
+		summarizeBy: none
+		sortByColumn: 'Annee Mois No'
 
 	partition Dim_Calendrier = calculated
 		mode: import

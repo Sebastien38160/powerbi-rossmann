@@ -40,12 +40,12 @@ table 'Mesure Sélectionnée'
 		mode: import
 		source =
 				{
-				    ("CA par Client", NAMEOF('_Mesures'[CA par Client]), 0),
+				    ("Panier moyen", NAMEOF('_Mesures'[Panier Moyen]), 0),
 				    ("CA Total", NAMEOF('_Mesures'[CA Total]), 1),
 				    ("Nombre de ventes", NAMEOF('_Mesures'[Nombre de ventes]), 2),
-				    ("Clients Total", NAMEOF('_Mesures'[Passage en Caisse]), 3),
+				    ("Passages en caisse", NAMEOF('_Mesures'[Passage en Caisse]), 3),
 				    ("Jours Ouverts", NAMEOF('_Mesures'[Jours Ouverts]), 4),
-				    ("Clients Moyens par Jour", NAMEOF('_Mesures'[Clients Moyens par Jour]), 5),
+				    ("Clients Moyens par Jour", NAMEOF('_Mesures'[Clients par Jour Ouvert]), 5),
 				    ("CA Moyen par Jour", NAMEOF('_Mesures'[CA Moyen par Jour]), 6)
 				}
 

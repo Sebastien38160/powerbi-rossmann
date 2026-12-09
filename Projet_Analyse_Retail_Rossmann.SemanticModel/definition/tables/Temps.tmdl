@@ -1,23 +1,6 @@
 table Temps
 	lineageTag: 505e0095-a129-41a1-80c2-c62f717821e8
 
-	defaultDetailRowsDefinition =
-			int n = 0;
-			foreach(var cg in Model.Tables.OfType<Temps>())
-			{
-			    Output("Groupe trouve : " + cg.Name);
-			    foreach(var ci in cg.CalculationItems)
-			    {
-			        if(ci.Name.Contains("%") || ci.Name.ToLower().Contains("pourcentage"))
-			            ci.FormatStringExpression = "\"0.0 %;-0.0 %;0.0 %\"";
-			        else
-			            ci.FormatStringExpression = "\"#,##0,, \"\"M€\"\"\"";
-			        Output("   " + ci.Name + " -> " + ci.FormatStringExpression);
-			        n++;
-			    }
-			}
-			Info(n + " element(s) formate(s). Fais Ctrl+S.");
-
 	calculationGroup
 
 		calculationItem Actuel = SELECTEDMEASURE()
@@ -44,27 +27,43 @@ table Temps
 				)
 
 		calculationItem N-1 =
-				
-				CALCULATE(
-				    SELECTEDMEASURE(),
-				    SAMEPERIODLASTYEAR(Dim_Calendrier[Date])
-				)
+				-- Garde-fou : les mesures déjà décalées, les taux d'évolution et les textes ne sont pas décalés une seconde fois
+				VAR _exclu =
+				    ISSELECTEDMEASURE (
+				        [CA Année Précédente], [Clients N-1], [CA par Jour Ouvert N-1], [CA Mois Précédent],
+				        [Croissance CA YoY %], [Croissance Clients %], [Croissance CA Constant %], [Croissance CA MoM %],
+				        [Variation CA vs N-1],
+				        [Croissance CA], [Croissance Clients], [Couleur Croissance], [Couleur Clients], [Couleur cellule], [Insight], [Insight Magasin]
+				    )
+				RETURN
+				    IF (
+				        NOT _exclu && DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1,
+				        CALCULATE (
+				            SELECTEDMEASURE (),
+				            CALCULATETABLE ( SAMEPERIODLASTYEAR ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () )
+				        )
+				    )
 
 		calculationItem Variation =
-				
-				DIVIDE(
-				    SELECTEDMEASURE()
-				        - CALCULATE(
-				            SELECTEDMEASURE(),
-				            SAMEPERIODLASTYEAR(Dim_Calendrier[Date])
-				        ),
-				    CALCULATE(
-				        SELECTEDMEASURE(),
-				        SAMEPERIODLASTYEAR(Dim_Calendrier[Date])
+				VAR _exclu =
+				    ISSELECTEDMEASURE (
+				        [CA Année Précédente], [Clients N-1], [CA par Jour Ouvert N-1], [CA Mois Précédent],
+				        [Croissance CA YoY %], [Croissance Clients %], [Croissance CA Constant %], [Croissance CA MoM %],
+				        [Variation CA vs N-1],
+				        [Croissance CA], [Croissance Clients], [Couleur Croissance], [Couleur Clients], [Couleur cellule], [Insight], [Insight Magasin]
 				    )
-				)
+				VAR _N1 =
+				    IF (
+				        DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1,
+				        CALCULATE (
+				            SELECTEDMEASURE (),
+				            CALCULATETABLE ( SAMEPERIODLASTYEAR ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () )
+				        )
+				    )
+				RETURN
+				    IF ( NOT _exclu, DIVIDE ( SELECTEDMEASURE () - _N1, _N1 ) )
 
-			formatStringDefinition = """▲ ""0.0%;""▼ ""0.0%;""= ""0.0%"
+			formatStringDefinition = "▲ +0.0 %;▼ -0.0 %;= 0.0 %"
 
 	column 'Colonne du groupe de calcul'
 		dataType: string
@@ -77,9 +76,10 @@ table Temps
 
 	column Ordinal
 		dataType: int64
+		isHidden
 		formatString: 0
 		lineageTag: 348a6fc2-4363-4f2f-b431-8fc813799dae
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: Ordinal
 
 		annotation SummarizationSetBy = Automatic

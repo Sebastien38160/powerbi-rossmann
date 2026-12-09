@@ -1,0 +1,30 @@
+{
+  "name": "Mon Theme Personnalise",
+  "visualStyles": {
+    "lineChart": {
+      "*": {
+        "categoryAxis": [
+          {
+            "showAxisTitle": false
+          }
+        ],
+        "valueAxis": [
+          {
+            "showAxisTitle": false
+          }
+        ],
+        "legend": [
+          {
+            "show": true
+          }
+        ],
+        "lineStyles": [
+          {
+            "lineChartType": "smooth",
+            "interpolationSmooth": "monotoneX"
+          }
+        ]
+      }
+    }
+  }
+}

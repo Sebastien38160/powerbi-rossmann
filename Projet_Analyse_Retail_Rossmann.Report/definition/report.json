@@ -1,0 +1,207 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.4.0/schema.json",
+  "themeCollection": {
+    "baseTheme": {
+      "name": "Fluent2-CY26SU07",
+      "reportVersionAtImport": {
+        "visual": "2.11.0",
+        "report": "3.4.0",
+        "page": "2.3.1"
+      },
+      "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "Mon_Theme_Personnalise5438468876382906.json",
+      "reportVersionAtImport": {
+        "visual": "2.8.0",
+        "report": "3.2.0",
+        "page": "2.3.1"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "objects": {
+    "section": [
+      {
+        "properties": {
+          "verticalAlignment": {
+            "expr": {
+              "Literal": {
+                "Value": "'Top'"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspacePane": [
+      {
+        "properties": {
+          "expanded": {
+            "expr": {
+              "Literal": {
+                "Value": "false"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "publicCustomVisuals": [
+    "deneb7E15AEF80B9E4D4F8E12924291ECE89A"
+  ],
+  "resourcePackages": [
+    {
+      "name": "SharedResources",
+      "type": "SharedResources",
+      "items": [
+        {
+          "name": "Fluent2-CY26SU07",
+          "path": "BaseThemes/Fluent2-CY26SU07.json",
+          "type": "BaseTheme"
+        }
+      ]
+    },
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "fond_1e6c8fc31c2a1a1ab90e.png",
+          "path": "fond_1e6c8fc31c2a1a1ab90e.png",
+          "type": "Image"
+        },
+        {
+          "name": "fond_5a47e307081d0a971d7a.png",
+          "path": "fond_5a47e307081d0a971d7a.png",
+          "type": "Image"
+        },
+        {
+          "name": "fond_8b44aa63601f1f319e23.png",
+          "path": "fond_8b44aa63601f1f319e23.png",
+          "type": "Image"
+        },
+        {
+          "name": "fond_a7c3e9b1f20d4c6e8b15.png",
+          "path": "fond_a7c3e9b1f20d4c6e8b15.png",
+          "type": "Image"
+        },
+        {
+          "name": "fond_b7d9e1f3a5c7e9b1d3f5.png",
+          "path": "fond_b7d9e1f3a5c7e9b1d3f5.png",
+          "type": "Image"
+        },
+        {
+          "name": "fond_c3d5e7f9a1b3c5d7e9f1.png",
+          "path": "fond_c3d5e7f9a1b3c5d7e9f1.png",
+          "type": "Image"
+        },
+        {
+          "name": "fond_d5b8a2c4e6f1a3b5c7d9.png",
+          "path": "fond_d5b8a2c4e6f1a3b5c7d9.png",
+          "type": "Image"
+        },
+        {
+          "name": "fond_e7f3a9c1b5d2e4f6a8b0.png",
+          "path": "fond_e7f3a9c1b5d2e4f6a8b0.png",
+          "type": "Image"
+        },
+        {
+          "name": "fond_fc1bc5af27ceab3c1e50.png",
+          "path": "fond_fc1bc5af27ceab3c1e50.png",
+          "type": "Image"
+        },
+        {
+          "name": "fond_fdc22bc100ffb02f54fa.png",
+          "path": "fond_fdc22bc100ffb02f54fa.png",
+          "type": "Image"
+        },
+        {
+          "name": "Mon_Theme_Personnalise5438468876382906.json",
+          "path": "Mon_Theme_Personnalise5438468876382906.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "nav_ardoise_funnel-x.png",
+          "path": "nav_ardoise_funnel-x.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_badge-percent.png",
+          "path": "nav_badge-percent.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_blanc_badge-percent.png",
+          "path": "nav_blanc_badge-percent.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_blanc_calendar-days.png",
+          "path": "nav_blanc_calendar-days.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_blanc_chart-column-increasing.png",
+          "path": "nav_blanc_chart-column-increasing.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_blanc_store.png",
+          "path": "nav_blanc_store.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_calendar-days.png",
+          "path": "nav_calendar-days.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_chart-column-increasing.png",
+          "path": "nav_chart-column-increasing.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_rouge_badge-percent.png",
+          "path": "nav_rouge_badge-percent.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_rouge_calendar-days.png",
+          "path": "nav_rouge_calendar-days.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_rouge_chart-column-increasing.png",
+          "path": "nav_rouge_chart-column-increasing.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_rouge_house.png",
+          "path": "nav_rouge_house.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_rouge_store.png",
+          "path": "nav_rouge_store.png",
+          "type": "Image"
+        },
+        {
+          "name": "nav_store.png",
+          "path": "nav_store.png",
+          "type": "Image"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "exportDataMode": "AllowSummarized",
+    "defaultDrillFilterOtherVisuals": true,
+    "allowChangeFilterTypes": true,
+    "useEnhancedTooltips": true,
+    "useDefaultAggregateDisplayName": true
+  },
+  "linguisticSchemaSyncVersion": 2
+}

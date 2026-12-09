@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Projet_Analyse_Retail_Rossmann"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "0c7ad127-9171-4abb-acf0-1ae3bb00c3f2"
+  }
+}

@@ -1,92 +1,109 @@
-# Analyse de la performance retail — Rossmann
+# Analyse des ventes retail — Rossmann (Power BI)
 
-Rapport Power BI analysant l'activité commerciale de 1 115 magasins Rossmann
-entre 2013 et 2015 : chiffre d'affaires, saisonnalité, fréquentation et
-rendement des opérations promotionnelles.
+Rapport Power BI de 5 pages sur l'activité de 1 115 magasins Rossmann,
+de janvier 2013 à juillet 2015.
 
-![Page Chiffre d'affaires](images/page1-chiffre-affaires.png)
+Objectif : qu'un dirigeant qui n'utilise pas Power BI comprenne ses chiffres
+en quelques secondes. Chaque page s'ouvre sur un message clé en une phrase.
+Chaque titre de graphique dit ce que montre le graphique. Des infobulles
+expliquent les chiffres en langage simple.
 
----
-
-## Le résultat qui a orienté toute l'analyse
-
-Le chiffre d'affaires 2014 recule de **5,3 %** par rapport à 2013.
-
-À périmètre constant, il progresse de **+3,1 %**.
-
-L'écart ne vient pas de la performance des magasins mais du parc : le taux
-d'ouverture tombe à 83 % sur l'année, avec une concentration des fermetures
-sur le second semestre. Le graphique en cascade de la page *Temporelle*
-localise précisément où se creuse l'écart — juillet à décembre concentrent
-159 M€ des 122 M€ de variation nette.
-
-C'est la distinction que le rapport cherche à rendre lisible : **un recul de
-chiffre d'affaires n'est pas un recul de performance.**
+![Page d'accueil](images/page1-accueil.png)
 
 ---
 
-## Le jeu de données
+## Ce que montre le rapport
 
-[Rossmann Store Sales](https://www.kaggle.com/competitions/rossmann-store-sales)
-— jeu public, distribué sur Kaggle.
-
-| Fichier | Contenu | Volume |
-|---|---|---|
-| `train.csv` | Ventes quotidiennes par magasin | ~1 million de lignes |
-| `store.csv` | Caractéristiques des magasins | 1 115 lignes |
-| `test.csv` | Période de prévision | ~41 000 lignes |
-
-Période couverte : janvier 2013 à juillet 2015. Aucune donnée d'entreprise
-réelle n'est utilisée dans ce projet.
+- Les ventes par magasin et par jour progressent de **3,1 % par an**,
+  avec un pic chaque décembre (**+24 %**).
+- Un jour de promotion fait vendre **39 % de plus**, dans les 1 115 magasins.
+  L'effet s'essouffle du lundi (+57 %) au vendredi (+22 %).
+- Le meilleur magasin vend **8 fois plus** que le moins bon.
+  La proximité d'un concurrent (+12 %) et un assortiment étendu (+10 %)
+  vont avec de meilleures ventes.
 
 ---
 
 ## Les pages du rapport
 
-### 1. Chiffre d'affaires
+### 1. Accueil — La vue d'ensemble en 10 secondes
 
-![Page Chiffre d'affaires](images/page1-chiffre-affaires.png)
+![Accueil](images/page1-accueil.png)
 
-Vue d'ensemble commerciale : CA total, croissance à périmètre courant et
-constant, fréquentation, parc actif. La courbe compare mois par mois l'année
-sélectionnée à la précédente, et le tableau détaille le CA moyen par magasin
-rapporté aux jours-magasins réellement ouverts — la seule base de comparaison
-valable quand le parc bouge.
+Les 4 chiffres du réseau : 6 956 € de ventes par magasin et par jour,
+644 millions de passages en caisse, un panier de 9,12 €, 1 115 magasins.
+La courbe des ventes sur 31 mois montre le pic de décembre.
+Les 5 points clés sont calculés par les mêmes mesures que les pages
+d'analyse. Des boutons mènent aux 4 analyses.
 
-### 2. Analyse temporelle
+### 2. Chiffre d'affaires — Les ventes progressent-elles vraiment ?
 
-![Page Temporelle](images/page2-temporelle.png)
+![Chiffre d'affaires](images/page2-chiffre-affaires.png)
 
-Deux angles complémentaires. L'indice de week-end mesure le poids relatif du
-samedi et du dimanche mois par mois : il passe de 117 % en avril à 93 % en
-juillet, ce qui traduit un déplacement de la fréquentation vers la semaine
-pendant l'été.
+Chaque période est comparée à la même période de l'année précédente.
+De janvier à juillet 2015, le chiffre d'affaires progresse de 5,8 %.
 
-Le graphique en cascade décompose la variation annuelle mois par mois. Les
-six premiers mois contribuent positivement, les six derniers effacent
-l'avance et creusent un déficit de 122 M€.
+Piège des données : 180 magasins sont absents de juillet à décembre 2014.
+Le chiffre d'affaires 2014 semble baisser sans vraie perte d'activité.
+La page mesure donc aussi les ventes par magasin et par jour d'ouverture.
 
-### 3. Promotions
+Sans année choisie, la page compare d'elle-même la dernière année disponible.
+Un bouton explique pourquoi le type B vend près de 50 % de plus.
 
-![Page Promotions](images/page3-promotions.png)
+### 3. Temporelle — Quand les magasins vendent-ils le plus ?
 
-Le CA sous promotion atteint 1,2 Md€ contre 1,0 Md€ hors promotion, soit une
-efficacité de **+40,4 %**.
+![Temporelle](images/page3-temporelle.png)
 
-Mais le rendement varie fortement selon le format : les types D (+43,9 %),
-C (+40,5 %) et A (+39,6 %) répondent bien, le type B ne dégage que +20,4 %.
+Le rythme des ventes par mois, par jour de la semaine et par jour du mois.
+Décembre est le mois le plus fort (+24 %), le lundi le meilleur jour (+18 %).
+Le début de mois vend plus que la moyenne.
 
-Le nuage de points fréquentation / panier moyen explique pourquoi : le
-réseau abrite en réalité **deux modèles commerciaux distincts**. Les magasins
-de type B fonctionnent sur un trafic élevé et un panier faible, les autres
-sur l'inverse. Une mécanique promotionnelle uniforme ne peut pas donner le
-même rendement sur les deux.
+Le samedi paraît faible (−16 %). Dans les données, aucun samedi n'est marqué
+en promotion. À conditions égales, il vend autant qu'un jour de semaine
+(5 875 € contre 5 928 €).
+
+### 4. Promotions — Les promotions font-elles vendre plus ?
+
+![Promotions](images/page4-promotions.png)
+
+Un jour de promotion fait vendre 39 % de plus (8 228 € contre 5 928 €).
+Le gain vient de plus de clients (+20 %) et d'un panier plus élevé (+16 %).
+La comparaison se fait du lundi au vendredi, pour comparer des jours comparables.
+
+L'effet culmine le lundi et faiblit jusqu'au vendredi.
+Il ne s'use pas dans le temps.
+Le programme Promo2 n'a pas d'effet visible : analyse avant/après sur les
+95 magasins entrés en 2014, face aux 544 jamais inscrits.
+
+### 5. Magasins — Quels magasins vendent le plus, et pourquoi ?
+
+![Magasins](images/page5-magasins.png)
+
+Le meilleur magasin vend 21 757 € par jour, 8 fois plus que le moins bon.
+Les magasins proches d'un concurrent vendent 12 % de plus, avec davantage
+de clients. L'assortiment étendu vend 10 % de plus, avec un panier plus élevé.
+Le classement complet des 1 115 magasins se trie d'un clic.
+
+---
+
+## Le jeu de données
+
+[Rossmann Store Sales](https://www.kaggle.com/competitions/rossmann-store-sales),
+jeu public distribué sur Kaggle.
+
+| Fichier | Contenu | Volume |
+|---|---|---|
+| `train.csv` | Ventes quotidiennes par magasin | 1 017 209 lignes |
+| `store.csv` | Caractéristiques des magasins | 1 115 lignes |
+| `test.csv` | Période de prévision | ~41 000 lignes |
+
+Projet personnel, non affilié à Rossmann.
 
 ---
 
 ## Le modèle sémantique
 
-Schéma en étoile, 4 tables utiles et 3 relations.
+Schéma en étoile.
 
 ```
                     Dim_Calendrier
@@ -95,47 +112,53 @@ Schéma en étoile, 4 tables utiles et 3 relations.
 Dim_Magasin ──────▶ Fait_Historique des ventes ◀────── Dim_Prévisions
 ```
 
-| Table | Rôle | Colonnes clés |
-|---|---|---|
-| `Fait_Historique des ventes` | Faits, grain magasin × jour | Chiffre d'affaires, Nombre de clients, Magasin ouvert, Promotion active |
-| `Dim_Magasin` | Dimension magasin | ID Magasin, Type de magasin, Promo2 Active |
-| `Dim_Calendrier` | Table de dates, marquée comme telle | Date, Annee, Trimestre, Mois, Jour Semaine No, Est Weekend |
-| `Dim_Prévisions` | Périmètre de prévision | Date, ID Magasin |
-| `_Mesures` | Table déconnectée regroupant les mesures | — |
+| Table | Rôle |
+|---|---|
+| `Fait_Historique des ventes` | Faits, grain magasin × jour : CA, clients, ouverture, promotion, jours fériés |
+| `Dim_Magasin` | Type, assortiment, distance au concurrent, Promo2 |
+| `Dim_Calendrier` | Table de dates marquée comme telle |
+| `Dim_Prévisions` | Périmètre de prévision |
+| `_Mesures` | Table déconnectée qui regroupe les mesures |
 
-### Choix techniques
+---
 
-**77 mesures DAX** organisées en dossiers d'affichage, structurées en deux
-couches : une dizaine de mesures de base qui accèdent aux colonnes physiques,
-et le reste qui ne référence que d'autres mesures. Cette séparation rend la
-bibliothèque portable vers un autre modèle.
+## Choix techniques
 
-**Un groupe de calcul temporel** (Actuel, MTD, QTD, YTD, année précédente,
-variation annuelle %) appliqué à l'ensemble des mesures. Six éléments au lieu
-de six variantes par indicateur.
+**317 mesures DAX**, rangées par dossier : mesures de base, comparaisons N-1,
+couleurs dynamiques, titres et messages, infobulles, une page par dossier.
 
-**Un paramètre de champs** (`Mesure Sélectionnée`) permettant de basculer
-l'indicateur affiché dans les visuels sans dupliquer les pages.
+**Titres et messages dynamiques.** Les titres des graphiques, les messages clés
+et les infobulles sont des mesures. Ils se réécrivent selon les filtres.
 
-**Une fonction DAX utilisateur** générant les badges d'icônes SVG utilisés
-dans les cartes de KPI.
+**Comparaisons à conditions égales.**
+- Les ventes sont rapportées aux jours de magasin réellement ouverts.
+- La comparaison N-1 se limite aux dates qui ont des ventes l'année en cours.
+- L'effet des promotions est mesuré du lundi au vendredi.
 
-**Comparaison à périmètre constant** : toutes les moyennes sont rapportées
-aux jours-magasins effectivement ouverts, pas aux jours calendaires. C'est ce
-qui permet de séparer effet parc et effet performance.
+**Code couleur constant.** Vert doux au-dessus de la moyenne, gris dans la
+moyenne (±3 %), rouge doux en dessous.
+
+**Segments synchronisés.** L'année, le type de magasin et le trimestre
+restent les mêmes d'une page à l'autre.
+
+**Performance.** Le rapport a été mesuré avec l'Analyseur de performances.
+Le décor fixe de chaque page (fonds de cartes, ombres, bandeau, icônes) est
+regroupé dans une image de fond. Résultat : 15 à 21 visuels en moins par page
+et un affichage 28 à 41 % plus rapide.
+
+**Format projet (.pbip / PBIR / TMDL).** Le rapport et le modèle sont stockés en
+fichiers texte, versionnables avec Git.
 
 ---
 
 ## Ouvrir le rapport
 
 1. Télécharger les fichiers CSV depuis
-   [Kaggle](https://www.kaggle.com/competitions/rossmann-store-sales)
-2. Cloner ce dépôt
-3. Ouvrir `Projet_Analyse_Retail_Rossmann.pbip` avec Power BI Desktop
-   (version de mai 2024 ou ultérieure)
-4. Mettre à jour les chemins des sources dans Power Query
-
-📄 [Voir la synthèse de présentation (PDF)](https://github.com/Sebastien38160/powerbi-rossmann/blob/main/Rossmann_Analyse_Marketing.pdf)
+   [Kaggle](https://www.kaggle.com/competitions/rossmann-store-sales).
+2. Cloner ce dépôt.
+3. Ouvrir `Projet_Analyse_Retail_Rossmann.pbip` avec Power BI Desktop.
+4. Dans Power Query, remplacer le chemin `C:\Users\sebas\Downloads\archive\`
+   par le dossier qui contient les CSV, puis actualiser.
 
 ## Structure du dépôt
 
@@ -143,35 +166,25 @@ qui permet de séparer effet parc et effet performance.
 ├── README.md
 ├── LICENSE
 ├── Projet_Analyse_Retail_Rossmann.pbip           Point d'entrée Power BI
-├── Projet_Analyse_Retail_Rossmann.Report/        Pages et visuels
-├── Projet_Analyse_Retail_Rossmann.SemanticModel/ Tables, relations, mesures
-├── images/                                       Captures des pages
-└── dax/
-    ├── calendrier.dax           Table de dates continue et complète
-    └── generateur-mesures.csx   Script Tabular Editor de génération
+├── Projet_Analyse_Retail_Rossmann.Report/        Pages et visuels (PBIR)
+├── Projet_Analyse_Retail_Rossmann.SemanticModel/ Tables, relations, mesures (TMDL)
+├── images/                                       Captures des 5 pages
+└── dax/                                          Table de dates et script de mesures
 ```
-
-Le format `.pbip` sépare le rapport du modèle sémantique en deux dossiers de
-fichiers texte. Le `.pbip` est le point d'entrée qui relie les deux : les
-trois doivent rester au même niveau.
 
 ---
 
 ## Limites connues
 
-Les données s'arrêtent en juillet 2015 : l'année 2015 est incomplète et ne
-doit pas être comparée telle quelle aux années pleines.
-
-Le jeu de données ne contient ni marge, ni catégorie de produit, ni coût
-promotionnel. Les analyses portent sur le chiffre d'affaires et la
-fréquentation, pas sur la rentabilité.
-
-Le champ `Promo2` désigne une opération récurrente et se cumule avec les
-promotions ponctuelles. Les deux effets ne sont pas isolés l'un de l'autre.
+- Les données s'arrêtent en juillet 2015 : 2015 est comparée à la même
+  période de 2014.
+- Ni marge, ni coût promotionnel : le rapport mesure les ventes,
+  pas la rentabilité.
+- Les liens observés (concurrence, assortiment) sont des corrélations.
+  Le jeu de données ne donne pas l'emplacement des magasins.
 
 ---
 
 ## Licence
 
 MIT — voir [LICENSE](LICENSE).
-

@@ -13,11 +13,13 @@ table 'Fait_Historique des ventes'
 
 		annotation SummarizationSetBy = Automatic
 
+	/// Redondant avec Dim_Calendrier[Jour Semaine No] (0 écart vérifié). Masqué.
 	column 'Jour de la semaine'
 		dataType: int64
+		isHidden
 		formatString: 0
 		lineageTag: 367fbad7-6f12-4459-841b-d5b5c9d683f7
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: Jour de la semaine
 
 		annotation SummarizationSetBy = Automatic
@@ -38,7 +40,7 @@ table 'Fait_Historique des ventes'
 
 	column 'Chiffre d''affaires'
 		dataType: int64
-		formatString: 0
+		formatString: #,0 "€"
 		lineageTag: cb3a17ed-fcad-4889-a9db-52058a767077
 		summarizeBy: sum
 		sourceColumn: Chiffre d'affaires
@@ -47,7 +49,7 @@ table 'Fait_Historique des ventes'
 
 	column 'Nombre de clients'
 		dataType: int64
-		formatString: 0
+		formatString: #,0
 		lineageTag: 2b807102-e856-4ace-815a-94194edf6d67
 		summarizeBy: sum
 		sourceColumn: Nombre de clients
@@ -58,7 +60,7 @@ table 'Fait_Historique des ventes'
 		dataType: int64
 		formatString: 0
 		lineageTag: 008af98d-ab7e-4385-9bac-38164039a3b9
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: Magasin ouvert
 
 		annotation SummarizationSetBy = Automatic
@@ -67,13 +69,15 @@ table 'Fait_Historique des ventes'
 		dataType: int64
 		formatString: 0
 		lineageTag: 8574786b-3162-4f72-9ca7-4a2635c16ba0
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: Promotion active
 
 		annotation SummarizationSetBy = Automatic
 
+	/// Code brut StateHoliday. Utiliser [Type de jour férié].
 	column 'Jour férié national'
 		dataType: string
+		isHidden
 		lineageTag: 9faf7978-92ba-425a-81f6-c23e3cc9d670
 		summarizeBy: none
 		sourceColumn: Jour férié national
@@ -84,16 +88,23 @@ table 'Fait_Historique des ventes'
 		dataType: int64
 		formatString: 0
 		lineageTag: 57dd4743-fcec-4214-a64a-d5b5b89b971f
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: Jour férié scolaire
 
 		annotation SummarizationSetBy = Automatic
+
+	/// Libellé du code StateHoliday : Aucun, Jour férié, Pâques, Noël
+	column 'Type de jour férié'
+		dataType: string
+		lineageTag: e003914b-d044-4cba-979b-cb7e9c676b7e
+		summarizeBy: none
+		sourceColumn: Type de jour férié
 
 	partition 'Fait_Historique des ventes' = m
 		mode: import
 		source =
 				let
-				    Source = Csv.Document(File.Contents("C:\Users\sebas\Downloads\archive\train.csv"),[Delimiter=",", Columns=9, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    Source = Csv.Document(File.Contents(DossierSource & "train.csv"),[Delimiter=",", Columns=9, Encoding=1252, QuoteStyle=QuoteStyle.None]),
 				    #"En-têtes promus" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
 				    #"Type modifié" = Table.TransformColumnTypes(#"En-têtes promus",{
 				        {"Store", Int64.Type},
@@ -115,9 +126,15 @@ table 'Fait_Historique des ventes'
 				        {"Promo", "Promotion active"},
 				        {"StateHoliday", "Jour férié national"},
 				        {"SchoolHoliday", "Jour férié scolaire"}
-				    })
+				    }),
+				    // Libellé lisible du code StateHoliday (a = jour férié, b = Pâques, c = Noël, 0 = aucun)
+				    #"Libellé férié" = Table.AddColumn(#"Colonnes renommées", "Type de jour férié", each
+				        if [Jour férié national] = "a" then "Jour férié"
+				        else if [Jour férié national] = "b" then "Pâques"
+				        else if [Jour férié national] = "c" then "Noël"
+				        else "Aucun", type text)
 				in
-				    #"Colonnes renommées"
+				    #"Libellé férié"
 
 	annotation PBI_NavigationStepName = Navigation
 

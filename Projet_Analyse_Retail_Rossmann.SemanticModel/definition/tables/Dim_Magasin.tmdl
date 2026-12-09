@@ -49,11 +49,50 @@ table Dim_Magasin
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
+	/// Niveau d'assortiment : Basique, Extra, Étendu
+	column Assortiment
+		dataType: string
+		lineageTag: 7dc9afee-4c85-45fc-abf8-95eb23b314ae
+		summarizeBy: none
+		sourceColumn: Assortiment
+
+	/// Distance au concurrent le plus proche, en mètres (vide si inconnue)
+	column 'Distance concurrence (m)'
+		dataType: int64
+		formatString: #,0
+		lineageTag: fc47cd7e-636d-4e64-af59-50c4c7a4a5ab
+		summarizeBy: none
+		sourceColumn: Distance concurrence (m)
+
+	column 'Tranche distance concurrence'
+		dataType: string
+		lineageTag: 9bebf5e9-afc2-409b-8a36-0cb4c25b09c1
+		summarizeBy: none
+		sourceColumn: Tranche distance concurrence
+
+	/// Libellé lisible du type de magasin pour les axes (ex. Type B)
+	column 'Type de magasin libellé' = "Type " & Dim_Magasin[Type de magasin]
+		dataType: string
+		lineageTag: 443e6309-61d3-4cae-bbfb-5340812ed732
+		summarizeBy: none
+
+	column 'Distance au concurrent' =
+			VAR t = Dim_Magasin[Tranche distance concurrence]
+			RETURN IF ( MID ( t, 2, 2 ) = ". ", MID ( t, 4, 50 ), t )
+		lineageTag: 958dc409-3c98-4225-841b-ac38f234cb4a
+		summarizeBy: none
+		sortByColumn: 'Tranche distance concurrence'
+
+	column Magasin = "N° " & Dim_Magasin[ID Magasin]
+		lineageTag: 647ea4b5-e20d-4378-8590-d360bfc66ad0
+		summarizeBy: none
+		sortByColumn: 'ID Magasin'
+
 	partition Dim_Magasin = m
 		mode: import
 		source =
 				let
-				    Source = Csv.Document(File.Contents("C:\Users\sebas\Downloads\archive\store.csv"),[Delimiter=",", Columns=10, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    Source = Csv.Document(File.Contents(DossierSource & "store.csv"),[Delimiter=",", Columns=10, Encoding=1252, QuoteStyle=QuoteStyle.None]),
 				    #"En-têtes promus" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
 				    #"Type modifié" = Table.TransformColumnTypes(#"En-têtes promus",{
 				        {"Store", Int64.Type},
@@ -67,7 +106,6 @@ table Dim_Magasin
 				        {"Promo2SinceYear", Int64.Type},
 				        {"PromoInterval", type text}
 				    }),
-				    // Modification du code M, pour renommer toutes les colonnes de la table
 				    #"Colonnes renommées" = Table.RenameColumns(#"Type modifié",{
 				        {"Store", "ID Magasin"},
 				        {"StoreType", "Type de magasin"},
@@ -80,17 +118,21 @@ table Dim_Magasin
 				        {"Promo2SinceYear", "Promo2 Depuis année"},
 				        {"PromoInterval", "Intervalle promo"}
 				    }),
-				    // Remplacé les valeurs null par 0
-				    #"Valeur remplacée" = Table.ReplaceValue(#"Colonnes renommées",null,0,Replacer.ReplaceValue,{"Mois ouverture concurrence"}),
-				    // Remplacer les valeurs null par 0
-				    #"Valeur remplacée1" = Table.ReplaceValue(#"Valeur remplacée",null,0,Replacer.ReplaceValue,{"Année ouverture concurrence"}),
-				    #"Valeur remplacée2" = Table.ReplaceValue(#"Valeur remplacée1",null,0,Replacer.ReplaceValue,{"Promo2 Depuis semaine", "Promo2 Depuis année"}),
-				    #"Valeur remplacée3" = Table.ReplaceValue(#"Valeur remplacée2","","Aucune",Replacer.ReplaceValue,{"Intervalle promo"}),
-				    #"Doublons supprimés" = Table.Distinct(#"Valeur remplacée3", {"ID Magasin"}),
-				    #"Colonnes supprimées" = Table.RemoveColumns(#"Doublons supprimés",{"Intervalle promo", "Assortiment", "Distance concurrence (m)", "Année ouverture concurrence", "Mois ouverture concurrence"}),
-				    #"Texte en majuscules" = Table.TransformColumns(#"Colonnes supprimées",{{"Type de magasin", Text.Upper, type text}})
+				    // Les valeurs absentes (magasins sans Promo2) restent vides : remplacer par 0 créait une "année 0"
+				    #"Doublons supprimés" = Table.Distinct(#"Colonnes renommées", {"ID Magasin"}),
+				    #"Colonnes supprimées" = Table.RemoveColumns(#"Doublons supprimés",{"Intervalle promo", "Année ouverture concurrence", "Mois ouverture concurrence"}),
+				    #"Texte en majuscules" = Table.TransformColumns(#"Colonnes supprimées",{{"Type de magasin", Text.Upper, type text}}),
+				    // Libellé de l'assortiment (a = basique, b = extra, c = étendu)
+				    #"Assortiment libellé" = Table.TransformColumns(#"Texte en majuscules",{{"Assortiment", each if _ = "a" then "Basique" else if _ = "b" then "Extra" else if _ = "c" then "Étendu" else _, type text}}),
+				    // Tranches de distance au concurrent le plus proche
+				    #"Tranche distance" = Table.AddColumn(#"Assortiment libellé", "Tranche distance concurrence", each
+				        if [#"Distance concurrence (m)"] = null then "Inconnue"
+				        else if [#"Distance concurrence (m)"] < 500 then "1. Moins de 500 m"
+				        else if [#"Distance concurrence (m)"] < 2000 then "2. 500 m à 2 km"
+				        else if [#"Distance concurrence (m)"] < 10000 then "3. 2 à 10 km"
+				        else "4. Plus de 10 km", type text)
 				in
-				    #"Texte en majuscules"
+				    #"Tranche distance"
 
 	annotation PBI_NavigationStepName = Navigation
 

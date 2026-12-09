@@ -19,7 +19,7 @@ table _Mesures
 			--   un filtre sur [Magasin ouvert] = 1.
 			-- =============================================
 			SUM('Fait_Historique des ventes'[Chiffre d'affaires])
-		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
+		formatString: #,0 "€"
 		displayFolder: 01 - KPI de base
 		lineageTag: baf2abe0-ba2f-47f9-8ed9-ef3d7349ded0
 
@@ -40,19 +40,16 @@ table _Mesures
 		displayFolder: 01 - KPI de base
 		lineageTag: 05f9b1cd-231d-4a5c-89c3-2aae982a60c5
 
-	/// Nombre total de clients
+	/// Nombre total de passages en caisse (somme de la colonne Nombre de clients du jeu Kaggle)
 	measure 'Passage en Caisse' =
 			-- =============================================
-			-- MESURE : Clients Total
+			-- MESURE : Passage en Caisse
 			-- Dossier : 01 - KPI de base
 			-- =============================================
-			-- Description :
-			--   Additionne le nombre de clients sur toutes les lignes.
-			--   Représente le trafic client total sur la période.
-			-- Colonnes utilisées :
-			--   Fait_Historique des ventes[Nombre de clients]
+			-- Additionne le nombre de clients de toutes les lignes (trafic total).
+			-- Un même client qui revient deux fois compte deux passages.
 			-- =============================================
-			SUM('Fait_Historique des ventes'[Nombre de clients])
+			SUM ( 'Fait_Historique des ventes'[Nombre de clients] )
 		formatString: #,0
 		displayFolder: 01 - KPI de base
 		lineageTag: aeb4d274-6539-44dd-a00c-80e7049bcfc9
@@ -75,48 +72,9 @@ table _Mesures
 			    [CA Total],
 			    COUNTROWS(FILTER('Fait_Historique des ventes', 'Fait_Historique des ventes'[Magasin ouvert] = 1))
 			)
-		formatString: "€"\ #,0.0;-"€"\ #,0.0;"€"\ #,0.0
+		formatString: #,0 "€"
 		displayFolder: 01 - KPI de base
 		lineageTag: 38c26332-a6ad-416b-baf1-7edbd8cb9972
-
-	/// Nombre moyen de clients par jour d'ouverture
-	measure 'Clients Moyens par Jour' =
-			-- =============================================
-			-- MESURE : Clients Moyens par Jour
-			-- Dossier : 01 - KPI de base
-			-- =============================================
-			-- Description :
-			--   Nombre moyen de clients par jour d'ouverture.
-			--   Mesure le trafic client journalier moyen.
-			--   Complémentaire au CA Moyen par Jour pour distinguer
-			--   un CA élevé dû au volume (trafic) vs. au panier.
-			-- =============================================
-			DIVIDE(
-			    [Passage en Caisse],
-			    COUNTROWS(FILTER('Fait_Historique des ventes', 'Fait_Historique des ventes'[Magasin ouvert] = 1))
-			)
-		formatString: #,0
-		displayFolder: 01 - KPI de base
-		lineageTag: 60807ea3-9397-4c5b-b3b9-e29e06c064b5
-
-	/// Panier moyen
-	measure 'CA par Client' =
-			-- =============================================
-			-- MESURE : CA par Client
-			-- Dossier : 01 - KPI de base
-			-- =============================================
-			-- Description :
-			--   CA total divisé par le nombre total de clients.
-			--   Représente le panier moyen par visite.
-			--   Indicateur clé pour évaluer la valeur par transaction.
-			-- Interprétation :
-			--   Une hausse peut signifier une montée en gamme
-			--   ou une baisse du trafic (moins de clients mais plus dépensiers).
-			-- =============================================
-			DIVIDE([CA Total], [Passage en Caisse])
-		formatString: \$#,0;(\$#,0);\$#,0
-		displayFolder: 01 - KPI de base
-		lineageTag: ba3d35aa-fdce-448c-8968-9b5acc2c9c9b
 
 	/// Nombre de jours d'ouverture
 	measure 'Jours Ouverts' =
@@ -139,9 +97,19 @@ table _Mesures
 		displayFolder: 01 - KPI de base
 		lineageTag: ea5627ac-439a-4746-9e46-ecfdf6773678
 
-	/// CA de la même période l'année précédente
-	measure 'CA Année Précédente' = CALCULATE([CA Total], SAMEPERIODLASTYEAR('Dim_Calendrier'[Date]))
-		formatString: #,0.0\ "€";-#,0.0\ "€";#,0.0\ "€"
+	/// CA de la même période l'année précédente, limité aux dates couvertes par les ventes de la période en cours
+	measure 'CA Année Précédente' =
+			-- CA de la même période N-1, limité aux dates qui ont des ventes en N
+			-- (les ventes s'arrêtent au 31/07/2015 : sans ce filtre, 2015 serait comparé à toute l'année 2014).
+			-- Vide quand plusieurs années sont dans le contexte (total général) : une comparaison N-1 n'y a pas de sens.
+			IF (
+			    DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1,
+			    CALCULATE (
+			        [CA Total],
+			        CALCULATETABLE ( SAMEPERIODLASTYEAR ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () )
+			    )
+			)
+		formatString: #,0 "€"
 		displayFolder: 02 - Performance temporelle
 		lineageTag: 25d39b81-87d9-416c-a317-429f8874d273
 
@@ -150,39 +118,39 @@ table _Mesures
 		displayFolder: 02 - Performance temporelle
 		lineageTag: 054bff51-8229-4eec-a302-5ee693613fd8
 
-		formatStringDefinition = "▲+0.00 %;▼-0.00 %;0.00 %"
+		formatStringDefinition = "▲ +0.0 %;▼ -0.0 %;0.0 %"
 
 	/// CA cumulé depuis le début de l'année
 	measure 'CA Cumul Année (YTD)' = TOTALYTD([CA Total], 'Dim_Calendrier'[Date])
-		formatString: \$#,0;(\$#,0);\$#,0
+		formatString: #,0 "€"
 		displayFolder: 02 - Performance temporelle
 		lineageTag: 1e3e8fcc-b564-4d85-84bc-3021a6791143
 
 	/// CA cumulé depuis le début du trimestre
 	measure 'CA Cumul Trimestre (QTD)' = TOTALQTD([CA Total], 'Dim_Calendrier'[Date])
-		formatString: #,0 €
+		formatString: #,0 "€"
 		displayFolder: 02 - Performance temporelle
 		lineageTag: 90b7967f-af8a-42e9-8cb7-3fb61abdda8f
 
 	/// CA cumulé depuis le début du mois
 	measure 'CA Cumul Mois (MTD)' = TOTALMTD([CA Total], 'Dim_Calendrier'[Date])
-		formatString: #,0 €
+		formatString: #,0 "€"
 		displayFolder: 02 - Performance temporelle
 		lineageTag: d53a04d3-e2a0-4c7c-9974-9a5851bb6fcb
 
 	/// CA du mois précédent
 	measure 'CA Mois Précédent' = CALCULATE([CA Total], PREVIOUSMONTH('Dim_Calendrier'[Date]))
-		formatString: #,0.00\ "€";-#,0.00\ "€";#,0.00\ "€"
+		formatString: #,0 "€"
 		displayFolder: 02 - Performance temporelle
 		lineageTag: e7f8614a-0057-4c39-a692-773b0ca58196
 
 	/// Évolution du CA vs mois précédent
 	measure 'Croissance CA MoM %' = DIVIDE([CA Total] - [CA Mois Précédent], [CA Mois Précédent])
-		formatString: 0\ %;-0\ %;0\ %
+		formatString: +0.0 %;-0.0 %;0.0 %
 		displayFolder: 02 - Performance temporelle
 		lineageTag: dead4f6d-21e8-413b-9a72-b8cd73c21519
 
-	/// Moyenne mobile du CA sur les 3 derniers mois
+	/// Moyenne du CA quotidien sur les 14 derniers jours (moyenne mobile)
 	measure 'CA Quotidien Moyen 14j' =
 			
 			VAR DateCourante = MAX ( Dim_Calendrier[Date] )
@@ -193,19 +161,19 @@ table _Mesures
 			    Dim_Calendrier[Date] > DateCourante - 14,
 			    Dim_Calendrier[Date] <= DateCourante
 			)
-		formatString: #,0 €
+		formatString: #,0 "€"
 		displayFolder: 02 - Performance temporelle
 		lineageTag: ba6eb263-92e1-4492-b813-feb66a5f388c
 
 	/// CA réalisé lors des jours de promotion
 	measure 'CA avec Promo' = CALCULATE([CA Total], 'Fait_Historique des ventes'[Promotion active] = 1)
-		formatString: #,0.0\ "€";-#,0.0\ "€";#,0.0\ "€"
+		formatString: #,0 "€"
 		displayFolder: 03 - Promotions
 		lineageTag: 56713439-2793-47e1-a90f-b68c977cffec
 
 	/// CA réalisé hors promotion
 	measure 'CA sans Promo' = CALCULATE([CA Total], 'Fait_Historique des ventes'[Promotion active] = 0)
-		formatString: #,0.0\ "€";-#,0.0\ "€";#,0.0\ "€"
+		formatString: #,0 "€"
 		displayFolder: 03 - Promotions
 		lineageTag: c016a771-ae6c-4709-988f-d48d1e0523bc
 
@@ -238,24 +206,27 @@ table _Mesures
 			VAR Moy_Sans = DIVIDE ( CA_Sans, Jours_Sans )
 			RETURN
 			    DIVIDE ( Moy_Promo - Moy_Sans, Moy_Sans )
-		formatString: +0.0%;-0.0%;0.0%
+		formatString: +0.0 %;-0.0 %;0.0 %
 		displayFolder: 03 - Promotions
 		lineageTag: 952518a9-6ffb-46ce-b6dc-9809f97363bf
 
 	/// CA des magasins participant à la Promo2
 	measure 'CA Promo récurrente' = CALCULATE([CA Total], 'Dim_Magasin'[Promo2 Active] = 1)
-		formatString: #,0.0\ "€";-#,0.0\ "€";#,0.0\ "€"
+		formatString: #,0 "€"
 		displayFolder: 03 - Promotions
 		lineageTag: c1f9a4dc-3b62-480e-b22e-2304cc37a6c1
 
 	/// Nombre de magasins distincts ayant vendu
 	measure 'Nombre de Magasins Actifs' = DISTINCTCOUNT('Fait_Historique des ventes'[ID Magasin])
-		formatString: #,0.0
+		formatString: #,0
 		displayFolder: 04 - Magasins
 		lineageTag: 72e705b4-5dc4-49ca-9896-457fb3af1a24
 
 	/// CA moyen par magasin
-	measure 'CA Moyen par Magasin' = DIVIDE([CA Total], DISTINCTCOUNT('Dim_Magasin'[ID Magasin]))
+	measure 'CA Moyen par Magasin' =
+			-- Dénominateur = magasins ayant des ventes sur la période (935 au 2nd semestre 2014, pas 1 115)
+			DIVIDE ( [CA Total], [Nombre de Magasins Actifs] )
+		formatString: #,0 "€"
 		displayFolder: 04 - Magasins
 		lineageTag: a152ee66-2e5e-4deb-b63c-2928acef98f7
 
@@ -269,19 +240,19 @@ table _Mesures
 
 	/// Taux de jours d'ouverture sur la période
 	measure 'Taux Ouverture %' = DIVIDE([Jours Ouverts], COUNTROWS('Fait_Historique des ventes'))
-		formatString: 0.0%
+		formatString: 0.0 %
 		displayFolder: 04 - Magasins
 		lineageTag: f600f8c4-4e17-46db-9edf-0fdc63ec079d
 
 	/// CA réalisé le week-end
 	measure 'CA Week-end' = CALCULATE([CA Total], 'Dim_Calendrier'[Est Weekend] = TRUE())
-		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		formatString: #,0 "€"
 		displayFolder: 05 - Analyse temporelle
 		lineageTag: 8125e926-af34-4a1d-818d-ccc25b4f095f
 
 	/// Part du CA réalisé le week-end
 	measure 'Part CA Week-end %' = DIVIDE([CA Week-end], [CA Total])
-		formatString: 0.00\ %;-0.00\ %;0.00\ %
+		formatString: 0.0 %
 		displayFolder: 05 - Analyse temporelle
 		lineageTag: 67d9b3f5-ca65-459f-88b9-62d9d84dee3f
 
@@ -292,35 +263,35 @@ table _Mesures
 		lineageTag: 87c7ffd2-273d-4779-9cf6-a6729d8e9999
 
 	measure 'Croissance CA' =
-			
-			VAR growth = [Croissance CA YoY %]
-			VAR arrow =
-			    IF(growth < 0, "▼ ", "▲ ")
+			VAR g = [Croissance CA YoY %]
 			RETURN
-			arrow & FORMAT(growth, "0.0%") & " vs N-1"
-		displayFolder: 01 - KPI de base
+			    IF ( NOT ISBLANK ( g ), IF ( g < 0, "▼ ", "▲ " ) & FORMAT ( g, "+0.0 %;-0.0 %" ) & " vs N-1" )
+		displayFolder: 09 - Titres et textes
 		lineageTag: 373f3017-e0db-4923-9940-b10ee717d018
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Couleur Croissance' =
-			
-			IF(
-			    [Croissance CA YoY %] < 0,
-			    "#D64545",   -- rouge
-			    "#2E8B57"    -- vert
-			)
-		displayFolder: 01 - KPI de base
+			-- Charte douce : vert = positif, rouge = négatif, gris = pas de comparaison
+			-- Sans année choisie, la carte KPI compare la dernière année disponible
+			VAR g = [Croissance Comparée %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( g ), "#8A94A3", g < 0, "#D9625E", "#3A9E6E" )
+		displayFolder: 07 - Couleurs dynamiques
 		lineageTag: 4b2f10f7-902c-4bb8-8066-db8ba9f08120
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
+	/// Passages en caisse de la même période N-1, limités aux dates couvertes par les ventes
 	measure 'Clients N-1' =
-			
-			CALCULATE(
-			    [Passage en Caisse],
-			    SAMEPERIODLASTYEAR(Dim_Calendrier[Date]))
-		displayFolder: 01 - KPI de base
+			IF (
+			    DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1,
+			    CALCULATE (
+			        [Passage en Caisse],
+			        CALCULATETABLE ( SAMEPERIODLASTYEAR ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () )
+			    )
+			)
+		formatString: #,0
+		displayFolder: 02 - Performance temporelle
 		lineageTag: 9eeea1d0-1d7b-4313-810c-27bf84a014f6
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
@@ -330,124 +301,95 @@ table _Mesures
 			DIVIDE(
 			    [Passage en Caisse]-[Clients N-1],
 			    [Clients N-1])
-		displayFolder: 01 - KPI de base
+		displayFolder: 02 - Performance temporelle
 		lineageTag: 65786e61-0a3e-4d4a-b379-209b1c3fb90c
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
-	measure Croissance_Clients =
-			
-			VAR growth = [Croissance Clients %]
-			VAR arrow =
-			    IF(growth < 0, "🔴 ", "🟢 ")
-			RETURN
-			arrow & FORMAT(growth, "0.0%") & " vs N-1"
-		displayFolder: 01 - KPI de base
-		lineageTag: 4c4becb7-dc30-4a2f-bd33-4226e12f496f
+		formatStringDefinition = "▲ +0.0 %;▼ -0.0 %;0.0 %"
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Couleur Clients' =
-			
-			IF(
-			    [Croissance Clients %] < 0,
-			    "#D64545",
-			    "#2E8B57"
-			)
-		displayFolder: 01 - KPI de base
+			VAR g = [Croissance Clients %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( g ), "#8A94A3", g < 0, "#D9625E", "#3A9E6E" )
+		displayFolder: 07 - Couleurs dynamiques
 		lineageTag: b906fc05-d51b-4310-9fed-571a66e27029
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Croissance Clients' =
-			
 			VAR g = [Croissance Clients %]
-			VAR arrow = IF(g < 0, "▼ ", "▲ ")
 			RETURN
-			arrow & FORMAT(g, "+0.0%;-0.0%") & " vs N-1"
-		displayFolder: 01 - KPI de base
+			    IF ( NOT ISBLANK ( g ), IF ( g < 0, "▼ ", "▲ " ) & FORMAT ( g, "+0.0 %;-0.0 %" ) & " vs N-1" )
+		displayFolder: 09 - Titres et textes
 		lineageTag: 3495291c-7455-4d8c-b10e-7d7b1cd404a8
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
-	measure Insight = ```
-			VAR Mois = SELECTEDVALUE('Dim_Calendrier'[Mois])
+	measure Insight =
+			VAR Mois = SELECTEDVALUE ( 'Dim_Calendrier'[Mois] )
 			VAR Croissance = [Croissance CA YoY %]
-			VAR CroissanceJour = [Croissance CA Constant %] 
-			
+			VAR CroissanceJour = [Croissance CA Constant %]
+			-- Couples magasin-jour présents dans les données (une ligne par magasin et par jour, ouvert ou non)
+			VAR LignesN = [Nombre de ventes]
+			VAR LignesN1 =
+			    IF (
+			        DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1,
+			        CALCULATE ( [Nombre de ventes], CALCULATETABLE ( SAMEPERIODLASTYEAR ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () ) )
+			    )
+			VAR EcartPerimetre = DIVIDE ( LignesN - LignesN1, LignesN1 )
 			RETURN
-			SWITCH(
-			    TRUE(),
-			
-			    -- Cas spécifique : CA total en baisse MAIS performance journalière en hausse
-			    -- => la baisse vient du nombre de jours ouverts, pas de la performance commerciale
+			SWITCH (
+			    TRUE (),
+			    ISBLANK ( Croissance ), "ℹ️ Sélectionnez une année pour comparer à N-1",
+			    -- Périmètre de données différent : 180 magasins sont absents du jeu Kaggle de juillet à décembre 2014
+			    ABS ( EcartPerimetre ) > 0.02,
+			        "⚠️ Périmètre différent de N-1 (" & FORMAT ( EcartPerimetre, "+0 %;-0 %" ) & " de couples magasin-jour)"
+			            & UNICHAR ( 10 ) & "À lire par jour ouvert : " & FORMAT ( CroissanceJour, "+0.0 %;-0.0 %" ),
 			    Croissance < 0 && CroissanceJour > 0,
-			    "📉 CA en baisse mais " & FORMAT(CroissanceJour, "+0.0%") & " par jour ouvert" & UNICHAR(10) & "Moins de jours ouverts, pas une perte commerciale",
-			
-			    -- Cas : CA total ET performance journalière tous les deux en baisse
-			    -- => véritable dégradient commercial
+			        "📉 CA en baisse mais " & FORMAT ( CroissanceJour, "+0.0 %" ) & " par jour ouvert" & UNICHAR ( 10 ) & "Moins de jours d'ouverture, pas une perte commerciale",
 			    Croissance < 0 && CroissanceJour <= 0,
-			    "⚠️ Baisse commerciale réelle" & UNICHAR(10) & "CA et performance journalière en recul",
-			
-			    -- Saisonnalité : juillet et août traditionnellement faibles
-			    Mois IN {"juillet", "août"},
-			    "⚠️ Baisse saisonnière du CA" & UNICHAR(10),
-			
-			    -- Saisonnalité : novembre et décembre traditionnellement forts
-			    Mois IN {"novembre", "décembre"},
-			    "📈 Forte activité commerciale" & UNICHAR(10),
-			
-			    -- Croissance positive standard
-			    Croissance > 0,
-			    "📈 Croissance positive du CA" & UNICHAR(10),
-			
-			    -- Défaut
-			    "📉 Performance en baisse" & UNICHAR(10)
+			        "⚠️ Baisse commerciale réelle" & UNICHAR ( 10 ) & "CA et performance journalière en recul",
+			    Mois IN { "juillet", "août" }, "⚠️ Baisse saisonnière du CA" & UNICHAR ( 10 ),
+			    Mois IN { "novembre", "décembre" }, "📈 Forte activité commerciale" & UNICHAR ( 10 ),
+			    Croissance > 0, "📈 Croissance positive du CA" & UNICHAR ( 10 ),
+			    "📉 Performance en baisse" & UNICHAR ( 10 )
 			)
-			```
-		displayFolder: 07 - Couleurs dynamiques
+		displayFolder: 09 - Titres et textes
 		lineageTag: 658d32c6-f166-49a6-b1ac-3942834bda53
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
-	measure 'Insight Magasin' = ```
-			
-			VAR TypeMagasin = SELECTEDVALUE(Dim_Magasin[Type de magasin], "Global")
-			
-			RETURN
-			SWITCH(
-			    TRUE(),
-			
-			    TypeMagasin = "B",
-			    "🏬 Type B : meilleure performance (CA élevé)" 
-			    & UNICHAR(10) & UNICHAR(10) &
-			    "👉 Reco : prioriser ce format et reproduire ses leviers",
-			
-			    TypeMagasin = "A",
-			    "🏪 Type A : performance intermédiaire" 
-			    & UNICHAR(10) & UNICHAR(10) &
-			    "👉 Reco : optimiser assortiment et trafic",
-			
-			    TypeMagasin = "C",
-			    "🏪 Type C : performance similaire à A" 
-			    & UNICHAR(10) & UNICHAR(10) &
-			    "👉 Reco : activer promotions ciblées",
-			
-			    TypeMagasin = "D",
-			    "🏬 Type D : performance la plus faible" 
-			    & UNICHAR(10) & UNICHAR(10) &
-			    "👉 Reco : rationaliser les coûts ou revoir le positionnement",
-			
-			    "📊 Vue globale : le type B surperforme nettement les autres formats"
-			)
-			```
-		displayFolder: 01 - KPI de base
+	measure 'Insight Magasin' =
+			VAR __txt =
+			    -- Texte calculé : suit les filtres (année, période). Aucune conclusion écrite en dur.
+			    VAR TypeMag = SELECTEDVALUE ( Dim_Magasin[Type de magasin] )
+			    VAR NbMag = [Nombre de Magasins Actifs]
+			    VAR CAJ = [CA Moyen par Jour]
+			    VAR CAJRes = CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Magasin ) )
+			    VAR Pan = [Panier Moyen]
+			    VAR PanRes = CALCULATE ( [Panier Moyen], REMOVEFILTERS ( Dim_Magasin ) )
+			    VAR NbTypes = COUNTROWS ( ALL ( Dim_Magasin[Type de magasin] ) )
+			    VAR RangCA = RANKX ( ALL ( Dim_Magasin[Type de magasin] ), [CA Moyen par Jour], , DESC )
+			    VAR RangPan = RANKX ( ALL ( Dim_Magasin[Type de magasin] ), [Panier Moyen], , DESC )
+			    RETURN
+			        IF (
+			            ISBLANK ( TypeMag ),
+			            "📊 Réseau : " & FORMAT ( NbMag, "#,0" ) & " magasins · " & FORMAT ( CAJ, "#,0 €" ) & " par jour ouvert"
+			                & UNICHAR ( 10 ) & UNICHAR ( 10 ) & "👉 Sélectionnez un type de magasin pour le comparer au réseau",
+			            "🏬 Type " & TypeMag & " · " & FORMAT ( NbMag, "#,0" ) & " magasins"
+			                & UNICHAR ( 10 ) & UNICHAR ( 10 )
+			                & "CA par jour ouvert : " & FORMAT ( CAJ, "#,0 €" ) & " (" & FORMAT ( DIVIDE ( CAJ - CAJRes, CAJRes ), "+0 %;-0 %;0 %" ) & " vs réseau, rang " & RangCA & "/" & NbTypes & ")"
+			                & UNICHAR ( 10 )
+			                & "Panier moyen : " & FORMAT ( Pan, "#,0.00 €" ) & " (" & FORMAT ( DIVIDE ( Pan - PanRes, PanRes ), "+0 %;-0 %;0 %" ) & " vs réseau, rang " & RangPan & "/" & NbTypes & ")"
+			        )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 09 - Titres et textes
 		lineageTag: d3e77746-e139-4be1-b72f-e7e0162e03d9
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure Titre_graphique_cascade = "Contribution de chaque mois à la variation du CA (M€) pour l'année " & SELECTEDVALUE(Dim_Calendrier[Annee])
-		displayFolder: 01 - KPI de base
+		displayFolder: 09 - Titres et textes
 		lineageTag: 6cfc0a48-2b90-43ff-b422-b1dd3c7ede0b
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
@@ -462,13 +404,13 @@ table _Mesures
 			    )
 			RETURN
 			    "Analyse du week-end en " & SELECTEDVALUE ( Dim_Calendrier[Annee] ) & " — " & Selection
-		displayFolder: 01 - KPI de base
+		displayFolder: 09 - Titres et textes
 		lineageTag: 184e84f7-9003-43ff-99ab-37f8aa98024c
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure Titre_graphique_tendance = "CA quotidien moyen — moyenne mobile pour l'année " & SELECTEDVALUE(Dim_Calendrier[Annee])
-		displayFolder: 01 - KPI de base
+		displayFolder: 09 - Titres et textes
 		lineageTag: 201de588-2ae9-48d9-bdd3-48c2c58d64dd
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
@@ -538,7 +480,7 @@ table _Mesures
 			    CALCULATE ( [Jours Ouverts], Dim_Calendrier[Jour Semaine No] <= 5 )
 			)
 			```
-		formatString: 0.00\ %;-0.00\ %;0.00\ %
+		formatString: 0.0 %
 		displayFolder: 03 - Promotions
 		lineageTag: a688dcb2-a223-4351-9f85-7a34b41ab97c
 
@@ -550,6 +492,7 @@ table _Mesures
 			    ALLSELECTED('Dim_Magasin'[Type de magasin])
 			)
 			```
+		formatString: #,0 "€"
 		displayFolder: 03 - Promotions
 		lineageTag: 9a1baca1-f8ff-45d2-b26f-e73eb0d7a6cb
 
@@ -562,7 +505,7 @@ table _Mesures
 			RETURN
 			    "Deux modèles dans un même réseau : fréquentation contre panier moyen | "
 			        & Annee & " · " & TypeMag
-		displayFolder: Icone
+		displayFolder: 09 - Titres et textes
 		lineageTag: c35cd42b-428c-467e-87a4-5a9ee82f8879
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
@@ -579,7 +522,7 @@ table _Mesures
 			" | " & Annee & " " & 
 			" | Magasins : " & TypeMag
 			```
-		displayFolder: Icone
+		displayFolder: 09 - Titres et textes
 		lineageTag: c8a0c847-c447-4087-be84-0f461bcd88db
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
@@ -602,7 +545,8 @@ table _Mesures
 			    ALLSELECTED(),         -- On ignore les filtres de mesures du nuage de points
 			    'Dim_Magasin'[Type de magasin] = TypeSelectionne -- On réinjecte le magasin
 			)
-		displayFolder: Icone
+		formatString: #,0 "€"
+		displayFolder: 06 - Mesures avancées
 		lineageTag: 5a0e2e21-62d9-40e6-9969-856dafb32eb5
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
@@ -620,17 +564,9 @@ table _Mesures
 			--   plus explicite pour un public non technique.
 			-- =============================================
 			DIVIDE([CA Total], [Passage en Caisse])
-		formatString: #,0.00 €
+		formatString: #,0.00 "€"
 		displayFolder: 01 - KPI de base
 		lineageTag: 9aa030b0-c369-4d7e-9d57-3ca80238d661
-
-	measure 'Variation CA' =
-			
-			[CA Total]-[CA Année Précédente]
-		displayFolder: 01 - KPI de base
-		lineageTag: be0e9a78-3a57-4922-8d47-1cb81c1c5350
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Icone Calendrier' = ```
 			
@@ -654,69 +590,30 @@ table _Mesures
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
-	measure 'CA par Jour Ouvert' =
-			-- =============================================
-			-- MESURE : CA par Jour Ouvert
-			-- =============================================
-			-- Description :
-			--   CA réalisé divisé par le nombre de jours d'ouverture.
-			--   Mesure la performance réelle indépendamment du nombre
-			--   de jours ouverts. Permet de comparer des années avec
-			--   des périodes ou des volumetries de jours différentes.
-			--   En 2014 : +3,1% vs 2013 malgré un CA total en baisse.
-			-- =============================================
-			DIVIDE(
-			    CALCULATE([CA Total], 'Fait_Historique des ventes'[Magasin ouvert] = 1),
-			    CALCULATE(COUNTROWS('Fait_Historique des ventes'), 'Fait_Historique des ventes'[Magasin ouvert] = 1)
-			)
-		formatString: #,0 €
-		displayFolder: 08 - Perimetre constant
-		lineageTag: 40220ece-b09e-4044-80be-c4865984563f
-
 	measure 'CA par Jour Ouvert N-1' =
-			-- =============================================
-			-- MESURE : CA par Jour Ouvert N-1
-			-- =============================================
-			-- Description :
-			--   CA par jour ouvert de la même période l'année précédente.
-			--   Sert de base de comparaison pour la croissance
-			--   à périmètre constant.
-			-- =============================================
-			CALCULATE(
-			    [CA par Jour Ouvert],
-			    SAMEPERIODLASTYEAR('Dim_Calendrier'[Date])
+			-- CA par jour ouvert de la même période N-1 (dates limitées à celles qui ont des ventes en N)
+			IF (
+			    DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1,
+			    CALCULATE (
+			        [CA Moyen par Jour],
+			        CALCULATETABLE ( SAMEPERIODLASTYEAR ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () )
+			    )
 			)
-		formatString: #,0 €
+		formatString: #,0 "€"
 		displayFolder: 08 - Perimetre constant
 		lineageTag: 6f2a3db2-79c4-46ea-98f3-69ebbcf9687a
 
+	/// Évolution du CA par jour ouvert vs N-1 : performance à périmètre neutralisé
 	measure 'Croissance CA Constant %' =
-			-- =============================================
-			-- MESURE : Croissance CA Perimetre Constant %
-			-- =============================================
-			-- Description :
-			--   Évolution du CA PAR JOUR OUVERT vs année précédente.
-			--   Neutralise l'effet du nombre de jours ouverts.
-			--   Si positif alors que le CA total est négatif : la baisse
-			--   globale vient d'une réduction des jours ouverts,
-			--   pas d'une perte de performance commerciale.
-			--   Ex. 2014 : CA total -5,3% MAIS performance +3,1%
-			--   => les magasins vendent mieux, il y a juste moins de jours.
-			-- =============================================
-			DIVIDE(
-			    [CA par Jour Ouvert] - [CA par Jour Ouvert N-1],
-			    [CA par Jour Ouvert N-1]
-			)
+			-- Évolution du CA PAR JOUR OUVERT vs N-1 (couple magasin-jour).
+			-- Neutralise le nombre de magasins et de jours présents dans les données.
+			-- Indispensable sur 2014 : 180 magasins sont absents des données de juillet à décembre 2014,
+			-- ce qui fait baisser le CA total sans baisse de performance.
+			DIVIDE ( [CA Moyen par Jour] - [CA par Jour Ouvert N-1], [CA par Jour Ouvert N-1] )
 		displayFolder: 08 - Perimetre constant
 		lineageTag: ce493368-5252-4d8c-b3ca-93bf59908fec
 
-		formatStringDefinition = "▲+0.0%;▼-0.0%;0.0%"
-
-	measure 'Nombre de magasin' = DISTINCTCOUNT(Dim_Magasin[ID Magasin])
-		displayFolder: 04 - Magasins
-		lineageTag: 022a7d3d-963c-4c48-bcf8-9f8b1e842b86
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
+		formatStringDefinition = "▲ +0.0 %;▼ -0.0 %;0.0 %"
 
 	measure 'Variation CA vs N-1' =
 			
@@ -727,6 +624,7 @@ table _Mesures
 			        NOT ISBLANK ( CA_N ) && NOT ISBLANK ( CA_N1 ),
 			        CA_N - CA_N1
 			    )
+		formatString: +#,0 "€";-#,0 "€";0 "€"
 		displayFolder: 02 - Performance temporelle
 		lineageTag: ef3675b6-56a6-4e58-978c-02aa4f7c6581
 
@@ -764,7 +662,7 @@ table _Mesures
 			--   CA Total restreint aux samedis.
 			-- =============================================
 			CALCULATE ( [CA Total], 'Dim_Calendrier'[Jour Semaine No] = 6 )
-		formatString: #,0.0\ "€";-#,0.0\ "€";#,0.0\ "€"
+		formatString: #,0 "€"
 		displayFolder: 05 - Analyse temporelle
 		lineageTag: 5e186ed7-cedf-41e1-83c0-d20336e51e0a
 
@@ -781,7 +679,7 @@ table _Mesures
 			--   qui est une moyenne par couple magasin-jour ouvert.
 			-- =============================================
 			DIVIDE ( [CA Samedi], [Nombre de Samedis] )
-		formatString: #,0.0\ "€";-#,0.0\ "€";#,0.0\ "€"
+		formatString: #,0 "€"
 		displayFolder: 05 - Analyse temporelle
 		lineageTag: e406c73a-73a2-479c-b156-93776dc340d1
 
@@ -826,6 +724,7 @@ table _Mesures
 			        'Dim_Calendrier'[Jour Semaine No] <= 5
 			    )
 			)
+		formatString: #,0 "€"
 		displayFolder: 05 - Analyse temporelle
 		lineageTag: 080f74e4-89c7-4829-851f-91da47ce0bc0
 
@@ -875,7 +774,7 @@ table _Mesures
 			    ),
 			    [Jours Ouvrés hors Promo]
 			)
-		formatString: #,0.0\ "€";-#,0.0\ "€";#,0.0\ "€"
+		formatString: #,0 "€"
 		displayFolder: 05 - Analyse temporelle
 		lineageTag: fa41a74b-f25f-4198-8879-dc46bd39c56c
 
@@ -898,7 +797,8 @@ table _Mesures
 		lineageTag: f7556a4b-b6dc-490c-97fa-b572353551d2
 
 	measure 'Clients par Jour Ouvert' = DIVIDE ( [Passage en Caisse], [Jours Ouverts] )
-		formatString: 0
+		formatString: #,0
+		displayFolder: 01 - KPI de base
 		lineageTag: fc13c10e-92c2-4dc1-abdf-0c117f833511
 
 		annotation PBI_FormatHint = {"isDecimal":true}
@@ -915,7 +815,7 @@ table _Mesures
 			" | " & Annee & " " & 
 			" | Magasins : " & TypeMag
 			```
-		displayFolder: Icone
+		displayFolder: 09 - Titres et textes
 		lineageTag: fa6975fc-e4d9-43f4-8329-6a74168c8273
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
@@ -930,6 +830,7 @@ table _Mesures
 			        'Fait_Historique des ventes'[Promotion active] = 1,
 			        Dim_Calendrier[Jour Semaine No] <= 5 )
 			)
+		formatString: #,0
 		displayFolder: 03 - Promotions
 		lineageTag: 16dfc59a-21fb-487d-aca7-8fe40d43ddae
 
@@ -945,6 +846,7 @@ table _Mesures
 			        'Fait_Historique des ventes'[Promotion active] = 0,
 			        Dim_Calendrier[Jour Semaine No] <= 5 )
 			)
+		formatString: #,0
 		displayFolder: 03 - Promotions
 		lineageTag: 1f2b1d09-3015-4787-86dc-db28e39a5a07
 
@@ -960,6 +862,7 @@ table _Mesures
 			        'Fait_Historique des ventes'[Promotion active] = 1,
 			        Dim_Calendrier[Jour Semaine No] <= 5 )
 			)
+		formatString: #,0.00 "€"
 		displayFolder: 03 - Promotions
 		lineageTag: 26050520-0b1e-4951-b35f-72d5a4a72f99
 
@@ -975,6 +878,7 @@ table _Mesures
 			        'Fait_Historique des ventes'[Promotion active] = 0,
 			        Dim_Calendrier[Jour Semaine No] <= 5 )
 			)
+		formatString: #,0.00 "€"
 		displayFolder: 03 - Promotions
 		lineageTag: 81157d5a-b36b-4b8e-86ee-6390cd39f8cf
 
@@ -986,7 +890,7 @@ table _Mesures
 			    [Clients par Jour Promo] - [Clients par Jour Hors Promo],
 			    [Clients par Jour Hors Promo]
 			)
-		formatString: 0\ %;-0\ %;0\ %
+		formatString: +0.0 %;-0.0 %;0.0 %
 		displayFolder: 03 - Promotions
 		lineageTag: 4a72c5e1-672c-455c-b477-d74e4c2bfa7e
 
@@ -996,24 +900,1746 @@ table _Mesures
 			    [Panier Moyen Promo] - [Panier Moyen Hors Promo],
 			    [Panier Moyen Hors Promo]
 			)
-		formatString: 0\ %;-0\ %;0\ %
+		formatString: +0.0 %;-0.0 %;0.0 %
 		displayFolder: 03 - Promotions
 		lineageTag: e069c10d-81d4-4dc0-9fda-3dd91866f380
 
 	measure 'Couleur cellule' =
-			
 			VAR _item = SELECTEDVALUE ( Temps[Colonne du groupe de calcul] )
 			VAR _v = [CA Total]
 			RETURN
-			    IF (
-			        _item = "Variation annuelle %",
-			        IF ( _v >= 0, "#1B7F4B", "#C0392B" ),
-			        "#333333"
-			    )
+			    IF ( _item = "Variation", IF ( _v >= 0, "#1B7F4B", "#C0392B" ), "#333333" )
 		displayFolder: 07 - Couleurs dynamiques
 		lineageTag: 070854e5-f102-4b22-a01a-919ab7c7dd20
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	/// Moyenne des évolutions annuelles du CA par jour ouvert (2014 vs 2013, 2015 vs 2014 à période égale)
+	measure 'Croissance Annuelle Jour Ouvert %' =
+			AVERAGEX (
+			    FILTER ( VALUES ( Dim_Calendrier[Annee] ), NOT ISBLANK ( [Croissance CA Constant %] ) ),
+			    [Croissance CA Constant %]
+			)
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: 08 - Perimetre constant
+		lineageTag: 832b48f3-dae7-4c4e-9009-bfaea8b76f56
+
+	measure 'Accueil CA Total' = FORMAT ( [CA Total] / 1E9, "0.00" ) & " Md€"
+		displayFolder: 10 - Accueil
+		lineageTag: 69e26cb8-3a28-4166-8e61-ae1ea1d5a570
+
+	measure 'Accueil CA par Jour' =
+			VAR __txt =
+			    FORMAT ( [CA Moyen par Jour], "#,0" ) & " €"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 10 - Accueil
+		lineageTag: 964a5781-c719-4b6e-9f2a-3f04c3eba387
+
+	measure 'Accueil Sous-titre CA par Jour' =
+			VAR g = [Croissance Annuelle Jour Ouvert %]
+			RETURN IF ( NOT ISBLANK ( g ), IF ( g >= 0, "▲ ", "▼ " ) & FORMAT ( g, "+0.0 %;-0.0 %" ) & " par an en moyenne" )
+		displayFolder: 10 - Accueil
+		lineageTag: 794a1767-8718-4b6f-ad17-aed9a774da3a
+
+	measure 'Accueil Passages' =
+			VAR __txt =
+			    FORMAT ( [Passage en Caisse] / 1E6, "#,0" ) & " M"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 10 - Accueil
+		lineageTag: 3c2ed9b6-0f55-45e9-a0b9-4ac0dc36a837
+
+	measure 'Accueil Sous-titre Passages' =
+			VAR __txt =
+			    FORMAT ( [Clients par Jour Ouvert], "#,0" ) & " par magasin et par jour ouvert"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 10 - Accueil
+		lineageTag: 0f03d4d9-bb39-4f29-80aa-b47e4535f74d
+
+	measure 'Accueil Panier' = FORMAT ( [Panier Moyen], "0.00" ) & " €"
+		displayFolder: 10 - Accueil
+		lineageTag: 561c25f2-a386-4137-9170-34d998956742
+
+	measure 'Accueil Sous-titre Panier' = "dépensés à chaque passage en caisse"
+		displayFolder: 10 - Accueil
+		lineageTag: f8b02f2d-dea2-4266-afcb-9f5239704f07
+
+	measure 'Accueil Magasins' =
+			VAR __txt =
+			    FORMAT ( [Nombre de Magasins Actifs], "#,0" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 10 - Accueil
+		lineageTag: c652133c-51a1-43f7-af27-5a22fe3729d9
+
+	measure 'Accueil Sous-titre Magasins' = "ouverts " & FORMAT ( [Taux Ouverture %], "0 %" ) & " des jours de la période"
+		displayFolder: 10 - Accueil
+		lineageTag: 19944583-24ca-4e1a-9d94-37952c7960d9
+
+	measure 'Couleur Croissance Jour Ouvert' =
+			VAR g = [Croissance Annuelle Jour Ouvert %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( g ), "#8A94A3", g < 0, "#D9625E", "#3A9E6E" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: cf3b4609-8a68-41fb-9d6a-7e8cf9c9538e
+
+	measure 'Couleur Croissance Constant' =
+			-- Sans année unique (plusieurs années affichées), on colore selon la progression annuelle moyenne
+			VAR g = COALESCE ( [Croissance CA Constant %], IF ( DISTINCTCOUNT ( Dim_Calendrier[Annee] ) > 1, [Croissance Annuelle Jour Ouvert %] ) )
+			RETURN SWITCH ( TRUE (), ISBLANK ( g ), "#8A94A3", g < 0, "#D9625E", "#3A9E6E" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 4cf63342-b2db-4c59-bd3e-03ec8fb9bf27
+
+	/// Écart du CA par jour ouvert du type de magasin à la moyenne du réseau (tous types)
+	measure 'Écart CA Jour vs Réseau %' =
+			VAR t = [CA Moyen par Jour]
+			VAR r = CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Magasin ) )
+			RETURN DIVIDE ( t - r, r )
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: 04 - Magasins
+		lineageTag: 5a9b6021-4b5c-4811-be2a-e252e72a060e
+
+	measure 'Couleur Barre Écart Réseau' =
+			-- Vert au-dessus de +3 %, rouge en dessous de -3 %, gris entre les deux :
+			-- un écart de 1 ou 2 % à la moyenne n'est pas un déficit
+			VAR e = [Écart CA Jour vs Réseau %]
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#A8DDBF", e <= -0.03, "#F4B9B6", "#CDD3DB" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: ec1419bd-0b69-4dad-b602-00e5cad36365
+
+	measure 'KPI CA Texte' =
+			VAR __txt =
+			    VAR v = [CA Total]
+			    RETURN IF ( v >= 1E9, FORMAT ( v / 1E9, "0.00" ) & " Md€", FORMAT ( v / 1E6, "#,0.0" ) & " M€" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 11 - Page CA
+		lineageTag: 3e9bc061-6c4c-4312-8f6c-5b78fd325c2d
+
+	measure 'KPI CA Sous-titre' =
+			VAR __txt =
+			    VAR v = [CA Année Précédente]
+			    VAR d1 = CALCULATE ( MIN ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () )
+			    VAR d2 = CALCULATE ( MAX ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () )
+			    RETURN
+			        SWITCH ( TRUE (),
+			            DISTINCTCOUNT ( Dim_Calendrier[Annee] ) > 1, "de " & FORMAT ( d1, "mmmm yyyy" ) & " à " & FORMAT ( d2, "mmmm yyyy" ),
+			            ISBLANK ( v ), "première année des données",
+			            "l'an dernier : " & IF ( v >= 1E9, FORMAT ( v / 1E9, "0.00" ) & " Md€", FORMAT ( v / 1E6, "#,0.0" ) & " M€" ) )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 11 - Page CA
+		lineageTag: 2d12d4a1-c32e-4250-a907-4982a0a4d456
+
+	measure 'KPI Évolution CA' =
+			VAR g = [Croissance Comparée %]
+			RETURN IF ( ISBLANK ( g ), "—", IF ( g >= 0, "▲ ", "▼ " ) & FORMAT ( g, "+0.0 %;-0.0 %" ) )
+		displayFolder: 11 - Page CA
+		lineageTag: 314dc632-3a97-4bae-a992-978279cd928a
+
+	measure 'KPI Évolution CA Sous-titre' =
+			VAR __txt =
+			    VAR un = DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1
+			    VAR v = [Variation Comparée]
+			    RETURN
+			        SWITCH ( TRUE (),
+			            ISBLANK ( v ), "pas d'année précédente pour comparer",
+			            un, "soit " & FORMAT ( v / 1E6, "+#,0;-#,0" ) & " M€ par rapport à l'an dernier",
+			            [Libellé Comparaison] & " : " & FORMAT ( v / 1E6, "+#,0;-#,0" ) & " M€" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 11 - Page CA
+		lineageTag: e3132c16-adf5-43d1-bf66-3fbe02d61e57
+
+	measure 'KPI CA Jour Texte' =
+			VAR __txt =
+			    FORMAT ( [CA Moyen par Jour], "#,0" ) & " €"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 11 - Page CA
+		lineageTag: c75df35b-c07c-46d3-904b-ae0521550ea7
+
+	measure 'KPI CA Jour Sous-titre' =
+			VAR g = [Croissance CA Constant %]
+			VAR ga = [Croissance Annuelle Jour Ouvert %]
+			RETURN
+			    SWITCH ( TRUE (),
+			        NOT ISBLANK ( g ), IF ( g >= 0, "▲ ", "▼ " ) & FORMAT ( g, "+0.0 %;-0.0 %" ) & " par rapport à l'an dernier",
+			        DISTINCTCOUNT ( Dim_Calendrier[Annee] ) > 1 && NOT ISBLANK ( ga ), IF ( ga >= 0, "▲ ", "▼ " ) & FORMAT ( ga, "+0.0 %;-0.0 %" ) & " par an en moyenne",
+			        "ventes moyennes d'un magasin ouvert" )
+		displayFolder: 11 - Page CA
+		lineageTag: d9752f73-6fec-40cf-9792-48527db2e7c6
+
+	measure 'KPI Passages Texte' =
+			VAR __txt =
+			    FORMAT ( [Passage en Caisse] / 1E6, "#,0.0" ) & " M"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 11 - Page CA
+		lineageTag: e6cd2c72-fac4-41b5-a9eb-032cbeb29baf
+
+	measure 'KPI Passages Sous-titre' =
+			VAR __txt =
+			    VAR g = [Croissance Clients %]
+			    RETURN IF ( ISBLANK ( g ), FORMAT ( [Clients par Jour Ouvert], "#,0" ) & " par magasin et par jour ouvert", IF ( g >= 0, "▲ ", "▼ " ) & FORMAT ( g, "+0.0 %;-0.0 %" ) & " vs N-1" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 11 - Page CA
+		lineageTag: 34f00dea-94c9-435f-8a43-bca8a226887e
+
+	measure 'KPI Magasins Texte' =
+			VAR __txt =
+			    FORMAT ( [Nombre de Magasins Actifs], "#,0" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 11 - Page CA
+		lineageTag: 397f0ffc-6063-4774-a508-59eaea4db9da
+
+	measure 'KPI Magasins Sous-titre' = "ouverts " & FORMAT ( [Taux Ouverture %], "0 %" ) & " des jours · " & FORMAT ( [CA Moyen par Magasin] / 1E6, "0.00" ) & " M€ par magasin"
+		displayFolder: 11 - Page CA
+		lineageTag: 2c1d3b91-d48b-40b9-b3ef-d03456b3c747
+
+	measure 'Icone KPI CA' = imgBadgeEmbeddedAllIcons ( "banknote", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 8502cd9e-0041-4b9f-af65-f9b68ea141cb
+		dataCategory: ImageUrl
+
+	measure 'Icone KPI Évolution' =
+			VAR g = [Croissance Comparée %]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( g ), imgBadgeEmbeddedAllIcons ( "trending-up", "#8A94A3", "#F1F3F6", 60, 14, 2 ),
+			        g < 0, imgBadgeEmbeddedAllIcons ( "trending-down", "#D9625E", "#FBE9E8", 60, 14, 2 ),
+			        imgBadgeEmbeddedAllIcons ( "trending-up", "#3A9E6E", "#E6F4EC", 60, 14, 2 )
+			    )
+		displayFolder: Icone
+		lineageTag: 55f1062e-e76c-429d-9084-a9f4cb4ca354
+		dataCategory: ImageUrl
+
+	measure 'Icone KPI Jour' = imgBadgeEmbeddedAllIcons ( "calendar-check", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 3cfe7e17-6bf1-4835-b4c9-e9a483d38848
+		dataCategory: ImageUrl
+
+	measure 'Icone KPI Passages' = imgBadgeEmbeddedAllIcons ( "users", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 74749fac-73db-4eb7-a760-c3f8baf12c7c
+		dataCategory: ImageUrl
+
+	measure 'Icone KPI Magasins' = imgBadgeEmbeddedAllIcons ( "store", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 72ab9ae5-fe41-49e0-af35-da4d3048449b
+		dataCategory: ImageUrl
+
+	measure 'Titre CA Mensuel' =
+			VAR a = SELECTEDVALUE ( Dim_Calendrier[Annee] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( a ), "CA mensuel comparé à l'année précédente",
+			        a = 2013, "CA mensuel 2013 (première année : pas de comparaison N-1)",
+			        "CA mensuel " & a & " comparé à " & ( a - 1 )
+			    )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 504edba5-21e3-4c22-9071-94c0ca1ffc81
+
+	measure 'Sous-titre CA Mensuel' =
+			VAR a = SELECTEDVALUE ( Dim_Calendrier[Annee] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        a = 2014, "De juillet à décembre, la courbe de 2014 passe sous celle de 2013 : c'est l'effet des 180 magasins absents des données, pas une baisse des ventes.",
+			        a = 2015, "Les données de 2015 s'arrêtent fin juillet. En juillet, l'écart est gonflé : 180 magasins manquaient en juillet 2014.",
+			        "Plus la courbe est haute, plus les ventes du mois sont élevées."
+			    )
+		displayFolder: 09 - Titres et textes
+		lineageTag: b7f8bd02-696a-49c9-af71-b7219ec91773
+
+	/// Titre de la courbe mensuelle : dit ce que montre le graphique selon l'année choisie
+	measure 'Titre Graphique CA Mensuel' =
+			VAR a = SELECTEDVALUE ( Dim_Calendrier[Annee] )
+			VAR g = [Croissance CA YoY %]
+			VAR a1 = CALCULATE ( MIN ( Dim_Calendrier[Annee] ), Dim_Calendrier[Avec ventes] = TRUE () )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( a ), "① Les ventes mois par mois depuis " & a1 & " (trait plein) et l'année d'avant (pointillés) : un pic chaque décembre",
+			        ISBLANK ( g ), "① Les ventes mois par mois en " & a & " : le sommet est en décembre",
+			        "① Les ventes mois par mois : " & a & " (trait plein) comparé à " & ( a - 1 ) & " (pointillés)"
+			    )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 37c612a9-b459-47e9-8c37-23328284b12b
+
+	/// Titre du graphique en barres : quel format se démarque du réseau
+	measure 'Titre Graphique Écart Format' =
+			VAR __txt =
+			    VAR T = ADDCOLUMNS ( VALUES ( Dim_Magasin[Type de magasin] ), "@v", [CA Moyen par Jour] )
+			    VAR n = COUNTROWS ( T )
+			    VAR Haut = TOPN ( 1, T, [@v], DESC )
+			    VAR TypeHaut = MAXX ( Haut, Dim_Magasin[Type de magasin] )
+			    VAR VHaut = MAXX ( Haut, [@v] )
+			    VAR VAutres = CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Magasin ), Dim_Magasin[Type de magasin] <> TypeHaut )
+			    RETURN
+			        IF (
+			            n <= 1,
+			            "② Un magasin de type " & TypeHaut & " vend en moyenne " & FORMAT ( VHaut, "#,0" ) & " € par jour",
+			            "② Un magasin de type " & TypeHaut & " vend " & FORMAT ( VHaut, "#,0" ) & " € par jour, contre " & FORMAT ( VAutres, "#,0" ) & " € pour les autres types"
+			        )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 88706a7b-6068-40f5-8576-7ae38ccee6f5
+
+	/// Titre du tableau : combien de mois reculent, et si le CA par jour ouvert raconte la même chose
+	measure 'Titre Tableau Mensuel' =
+			VAR M =
+			    ADDCOLUMNS (
+			        VALUES ( Dim_Calendrier[Mois Annee Court] ),
+			        "@g", [Croissance CA YoY %],
+			        "@gj", [Croissance CA Constant %]
+			    )
+			VAR nb = COUNTROWS ( FILTER ( M, NOT ISBLANK ( [@g] ) ) )
+			VAR nbBaisse = COUNTROWS ( FILTER ( M, NOT ISBLANK ( [@g] ) && [@g] < 0 ) ) + 0
+			VAR nbJourHausse = COUNTROWS ( FILTER ( M, NOT ISBLANK ( [@gj] ) && [@gj] > 0 ) ) + 0
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        nb = 0, "③ Le détail mois par mois",
+			        nbBaisse > nb / 2 && nbJourHausse > nb / 2,
+			            "③ Le détail : les ventes reculent " & nbBaisse & " mois sur " & nb & ", mais chaque magasin vend plus par jour " & nbJourHausse & " mois sur " & nb
+			                & ". Les mois en rouge comptent moins de magasins.",
+			        "③ Le détail : les ventes progressent " & ( nb - nbBaisse ) & " mois sur " & nb & ", et les ventes par magasin et par jour " & nbJourHausse & " mois sur " & nb
+			    )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 81d1fcaa-cc97-4515-9da9-18b80580d96e
+
+	/// Rappel des filtres actifs, affiché dans le bandeau
+	measure 'Résumé Filtres' =
+			VAR a = IF ( ISFILTERED ( Dim_Calendrier[Annee] ), CONCATENATEX ( VALUES ( Dim_Calendrier[Annee] ), Dim_Calendrier[Annee], ", ", Dim_Calendrier[Annee], ASC ), "2013 à 2015" )
+			VAR t = IF ( ISFILTERED ( Dim_Magasin[Type de magasin] ), "type " & CONCATENATEX ( VALUES ( Dim_Magasin[Type de magasin] ), Dim_Magasin[Type de magasin], ", ", Dim_Magasin[Type de magasin], ASC ), "tous les types de magasin" )
+			VAR q = IF ( ISFILTERED ( Dim_Calendrier[Trimestre] ), CONCATENATEX ( VALUES ( Dim_Calendrier[Trimestre] ), Dim_Calendrier[Trimestre], ", ", Dim_Calendrier[Trimestre], ASC ), "toute l'année" )
+			RETURN a & "  ·  " & t & "  ·  " & q
+		displayFolder: 09 - Titres et textes
+		lineageTag: 87f27f2e-5bb0-4264-a31a-d4df3906463e
+
+	/// Texte du bouton d'information du graphique des formats (le survol affiche l'explication)
+	measure 'Info Format B' = "ⓘ  Pourquoi le format B se démarque ?"
+		displayFolder: 09 - Titres et textes
+		lineageTag: 13527da9-0bb6-4657-804e-efbe1991c168
+
+	measure 'Couleur Texte Écart Réseau' =
+			VAR e = [Écart CA Jour vs Réseau %]
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#5B6676" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 766f0ca7-a9fb-4fad-bafd-30d6a8ac6cce
+
+	/// Phrase qui résume la page Chiffre d'affaires en langage courant, selon l'année choisie
+	measure 'Message Clé CA' =
+			VAR a = SELECTEDVALUE ( Dim_Calendrier[Annee] )
+			VAR g = [Croissance CA YoY %]
+			VAR gj = [Croissance CA Constant %]
+			VAR LignesN = [Nombre de ventes]
+			VAR LignesN1 =
+			    IF ( DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1,
+			        CALCULATE ( [Nombre de ventes], CALCULATETABLE ( SAMEPERIODLASTYEAR ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () ) ) )
+			VAR Perimetre = ABS ( DIVIDE ( LignesN - LignesN1, LignesN1 ) ) > 0.02
+			VAR Periode = IF ( a = 2015, "De janvier à juillet 2015", "En " & a )
+			VAR Phrase1 =
+			    Periode & ", le chiffre d'affaires " & IF ( g >= 0, "progresse", "recule" ) & " de " & FORMAT ( ABS ( g ), "0.0 %" )
+			        & " par rapport à " & IF ( a = 2015, "la même période de 2014", FORMAT ( a - 1, "0" ) ) & "."
+			VAR Phrase2 =
+			    IF ( Perimetre,
+			        IF ( a = 2015,
+			            " Ce chiffre est un peu gonflé : 180 magasins manquaient dans les données en juillet 2014.",
+			            " Ce chiffre est faussé : 180 magasins manquent dans les données de juillet à décembre 2014." ) )
+			VAR Phrase3 =
+			    " Magasin par magasin, les ventes par jour " & IF ( gj >= 0, "progressent", "reculent" ) & " de " & FORMAT ( ABS ( gj ), "0.0 %" )
+			        & IF ( gj >= 0, " : l'activité réelle s'améliore.", " : l'activité réelle recule." )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( a ), "Choisissez une année dans le menu de gauche pour comparer les ventes à celles de l'année précédente.",
+			        ISBLANK ( g ), a & " est la première année des données : pas de comparaison possible. Les ventes atteignent leur sommet en décembre, comme chaque année.",
+			        Phrase1 & Phrase2 & Phrase3
+			    )
+		displayFolder: 11 - Page CA
+		lineageTag: e2c38ccd-c5ce-4857-bc9b-060dc5273cac
+
+	measure 'Icone Message Clé' = imgBadgeEmbeddedAllIcons ( "lightbulb", "#E8303F", "#FFFFFF", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: c97dc267-f1ad-405d-b3d4-1d653a3f147e
+		dataCategory: ImageUrl
+
+	measure 'KPI Magasins Période Sous-titre' =
+			VAR __txt =
+			    VAR mn = MINX ( VALUES ( Dim_Calendrier[Mois Annee Court] ), [Nombre de Magasins Actifs] )
+			    VAR mx = MAXX ( VALUES ( Dim_Calendrier[Mois Annee Court] ), [Nombre de Magasins Actifs] )
+			    RETURN IF ( mn < mx, "⚠ seulement " & FORMAT ( mn, "#,0" ) & " certains mois", "présents tous les mois" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 11 - Page CA
+		lineageTag: ce1b60c2-4f8f-40c1-b4fb-c31e48d53f8d
+
+	measure 'Couleur Magasins Période' =
+			VAR mn = MINX ( VALUES ( Dim_Calendrier[Mois Annee Court] ), [Nombre de Magasins Actifs] )
+			VAR mx = MAXX ( VALUES ( Dim_Calendrier[Mois Annee Court] ), [Nombre de Magasins Actifs] )
+			RETURN IF ( mn < mx, "#D9625E", "#5B6676" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 987da62f-138a-4563-a1c4-730e0ace793b
+
+	/// Rouge doux quand un mois compte moins de magasins que le maximum du réseau
+	measure 'Couleur Magasins Mois' = IF ( [Nombre de Magasins Actifs] < CALCULATE ( DISTINCTCOUNT ( Dim_Magasin[ID Magasin] ), REMOVEFILTERS ( Dim_Magasin ) ), "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 55b6fb5e-5592-4d6b-89b6-a9714bdb359d
+
+	measure 'Tableau Ventes' = DIVIDE ( [CA Total], 1E6 )
+		formatString: #,0.0 "M€"
+		displayFolder: 11 - Page CA
+		lineageTag: 6f4b86cd-4914-49ca-b2df-b42d9978147e
+
+	measure 'Tableau Ventes An Dernier' = DIVIDE ( [CA Année Précédente], 1E6 )
+		formatString: #,0.0 "M€"
+		displayFolder: 11 - Page CA
+		lineageTag: e5d6c3ae-9c28-4ba9-8285-74f1403b574d
+
+	/// 1re ligne du message clé : le constat
+	measure 'Message Clé CA Ligne 1' =
+			VAR a = SELECTEDVALUE ( Dim_Calendrier[Annee] )
+			VAR g = [Croissance CA YoY %]
+			VAR LignesN = [Nombre de ventes]
+			VAR LignesN1 =
+			    IF ( DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1,
+			        CALCULATE ( [Nombre de ventes], CALCULATETABLE ( SAMEPERIODLASTYEAR ( Dim_Calendrier[Date] ), Dim_Calendrier[Avec ventes] = TRUE () ) ) )
+			VAR Perimetre = ABS ( DIVIDE ( LignesN - LignesN1, LignesN1 ) ) > 0.02
+			VAR Constat =
+			    IF ( a = 2015, "De janvier à juillet 2015", "En " & a ) & ", le chiffre d'affaires " & IF ( g >= 0, "progresse", "recule" )
+			        & " de " & FORMAT ( ABS ( g ), "0.0 %" ) & " par rapport à " & IF ( a = 2015, "la même période de 2014", FORMAT ( a - 1, "0" ) ) & "."
+			VAR Alerte =
+			    IF ( Perimetre,
+			        IF ( a = 2015, " Ce chiffre est un peu gonflé : 180 magasins manquaient dans les données en juillet 2014.",
+			            " Ce chiffre est faussé : 180 magasins manquent dans les données de juillet à décembre." ) )
+			VAR gc = [Croissance Comparée %]
+			VAR Synthese =
+			    "Le réseau a réalisé " & FORMAT ( [CA Total] / 1E9, "0.00" ) & " Md€ sur la période. Dernière année connue, " & [Libellé Comparaison] & " : "
+			        & IF ( gc >= 0, "+", "−" ) & FORMAT ( ABS ( gc ), "0.0 %" ) & "."
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( a ) && NOT ISBLANK ( gc ), Synthese,
+			        ISBLANK ( a ), "Le chiffre d'affaires du réseau, mois par mois et par type de magasin.",
+			        ISBLANK ( g ), a & " est la première année des données : il n'y a pas d'année précédente pour comparer.",
+			        Constat & Alerte
+			    )
+		displayFolder: 11 - Page CA
+		lineageTag: 4d9f84c4-fd25-4d68-a760-edfbc945ba74
+
+	/// 2e ligne du message clé : la lecture à magasins comparables
+	measure 'Message Clé CA Ligne 2' =
+			VAR a = SELECTEDVALUE ( Dim_Calendrier[Annee] )
+			VAR gj = [Croissance CA Constant %]
+			VAR ga = [Croissance Annuelle Jour Ouvert %]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( a ) && NOT ISBLANK ( ga ), "→ Magasin par magasin, les ventes par jour progressent de " & FORMAT ( ga, "0.0 %" ) & " par an en moyenne, avec un sommet chaque décembre. Choisissez une année à gauche pour le détail.",
+			        ISBLANK ( a ), "Les ventes atteignent leur sommet chaque année en décembre.",
+			        ISBLANK ( gj ), "Les ventes atteignent leur sommet en décembre.",
+			        "→ Magasin par magasin, les ventes par jour " & IF ( gj >= 0, "progressent", "reculent" ) & " de " & FORMAT ( ABS ( gj ), "0.0 %" )
+			            & IF ( gj >= 0, " : l'activité réelle s'améliore.", " : l'activité réelle recule." )
+			    )
+		displayFolder: 11 - Page CA
+		lineageTag: 1043bdf1-7d38-4efc-ac01-24ead35b1cba
+
+	measure 'IB Mois Titre' =
+			VAR t = FORMAT ( MAX ( Dim_Calendrier[Date] ), "mmmm yyyy", "fr-FR" )
+			RETURN UPPER ( LEFT ( t, 1 ) ) & MID ( t, 2, 50 )
+		displayFolder: 12 - Infobulles
+		lineageTag: 53a6d0fb-1624-4c84-940a-a0a685e542b3
+
+	measure 'IB CA Mois' =
+			VAR __txt =
+			    FORMAT ( [CA Total] / 1E6, "#,0.0" ) & " M€"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: ce5ce41c-ee19-4d4b-8bbf-b070a943fe54
+
+	measure 'IB Évolution Mois' =
+			VAR g = [Croissance CA YoY %]
+			RETURN IF ( ISBLANK ( g ), "—", IF ( g >= 0, "▲ ", "▼ " ) & FORMAT ( g, "+0.0 %;-0.0 %" ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 4a311903-83b9-475c-aa0d-1fbf6ab7cdc2
+
+	measure 'IB Évolution Mois Sous-titre' =
+			VAR __txt =
+			    VAR n1 = [CA Année Précédente]
+			    VAR d = EDATE ( MAX ( Dim_Calendrier[Date] ), -12 )
+			    RETURN IF ( ISBLANK ( n1 ), "pas d'année précédente", FORMAT ( d, "mmm yyyy", "fr-FR" ) & " : " & FORMAT ( n1 / 1E6, "#,0.0" ) & " M€" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: d1c9eb4f-4971-4e89-b52b-7c76d4bc2108
+
+	measure 'IB CA Jour' =
+			VAR __txt =
+			    FORMAT ( [CA Moyen par Jour], "#,0" ) & " €"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 82688d95-dc9e-4b68-964e-1a97b93ba550
+
+	measure 'IB CA Jour Sous-titre' =
+			VAR g = [Croissance CA Constant %]
+			RETURN IF ( ISBLANK ( g ), "par magasin ouvert", IF ( g >= 0, "▲ ", "▼ " ) & FORMAT ( g, "+0.0 %;-0.0 %" ) & " en 1 an" )
+		displayFolder: 12 - Infobulles
+		lineageTag: ee9046fd-0c3c-47eb-89f7-20a579fe26b5
+
+	measure 'IB Magasins' =
+			VAR __txt =
+			    FORMAT ( [Nombre de Magasins Actifs], "#,0" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: c411d09b-8874-4786-a5f8-a6d53386b871
+
+	measure 'IB Magasins Sous-titre' =
+			VAR __txt =
+			    VAR tot = CALCULATE ( DISTINCTCOUNT ( Dim_Magasin[ID Magasin] ), REMOVEFILTERS ( Dim_Magasin ) )
+			    VAR n = [Nombre de Magasins Actifs]
+			    RETURN IF ( n < tot, "⚠ " & FORMAT ( tot - n, "#,0" ) & " absents", "tous présents" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 5c6e2da7-2556-4d5d-84a9-89cb8dc6f9b0
+
+	measure 'IB Rang Mois' =
+			VAR a = MAX ( Dim_Calendrier[Annee] )
+			VAR T = FILTER ( CALCULATETABLE ( VALUES ( Dim_Calendrier[Mois Annee Court] ), REMOVEFILTERS ( Dim_Calendrier ), Dim_Calendrier[Annee] = a ), NOT ISBLANK ( [CA Total] ) )
+			VAR n = COUNTROWS ( T )
+			VAR r = RANKX ( T, [CA Total], , DESC )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( [CA Total] ), BLANK (),
+			        r = 1, "★ Meilleur mois de " & a & " en chiffre d'affaires",
+			        r = n, "Mois le plus faible de " & a & " (" & n & " mois)",
+			        r & "e meilleur mois de " & a & " sur " & n
+			    )
+		displayFolder: 12 - Infobulles
+		lineageTag: 777ece8b-4b7b-4b5f-b115-e9f3c6a458b4
+
+	/// Verdict en quelques mots sur le mois survolé
+	measure 'IB Lecture Mois' =
+			VAR g = [Croissance CA YoY %]
+			VAR gj = [Croissance CA Constant %]
+			VAR tot = CALCULATE ( DISTINCTCOUNT ( Dim_Magasin[ID Magasin] ), REMOVEFILTERS ( Dim_Magasin ) )
+			VAR manque = [Nombre de Magasins Actifs] < tot
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( g ), "Pas de comparaison possible",
+			        g < 0 && gj >= -0.01 && manque, "Baisse due aux magasins absents des données",
+			        g < 0 && gj >= -0.01, "Baisse due au calendrier",
+			        g < 0, "Vraie baisse d'activité",
+			        gj >= 0, "Vraie hausse d'activité",
+			        "Hausse due au calendrier"
+			    )
+		displayFolder: 12 - Infobulles
+		lineageTag: c750b54f-8cd1-4160-94fd-a1b20e3cfd86
+
+	measure 'Couleur IB Lecture Mois' =
+			-- Vert quand chaque magasin vend autant ou plus (à 1 % près), rouge sinon, gris sans comparaison
+			VAR g = [Croissance CA YoY %]
+			VAR gj = [Croissance CA Constant %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( g ), "#5B6676", gj >= -0.01, "#3A9E6E", "#D9625E" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 3932ad2a-60d9-4044-a684-8fb85148c78b
+
+	measure 'IBT Titre' =
+			VAR __txt =
+			    "Magasins de type " & SELECTEDVALUE ( Dim_Magasin[Type de magasin] ) & " · " & FORMAT ( [Nombre de Magasins Actifs], "#,0" ) & " magasins"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: e96a09f4-3bc7-4d57-b48f-02247be1a019
+
+	measure 'IBT CA Jour' =
+			VAR __txt =
+			    FORMAT ( [CA Moyen par Jour], "#,0" ) & " €"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 8a479638-1608-40e5-aa17-837ed29723ec
+
+	measure 'IBT CA Jour Sous-titre' =
+			VAR __txt =
+			    VAR r = CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Magasin ) )
+			    RETURN FORMAT ( [Écart CA Jour vs Réseau %], "+0 %;-0 %;0 %" ) & " vs réseau (" & FORMAT ( r, "#,0" ) & " €)"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: f6f75f01-1490-4687-9e8b-c5ed3cd33ca3
+
+	measure 'IBT Clients' =
+			VAR __txt =
+			    FORMAT ( [Clients par Jour Ouvert], "#,0" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 0de0579e-1e13-4d76-86e9-539e31e8ddef
+
+	measure 'IBT Clients Sous-titre' =
+			VAR __txt =
+			    VAR r = CALCULATE ( [Clients par Jour Ouvert], REMOVEFILTERS ( Dim_Magasin ) )
+			    RETURN FORMAT ( DIVIDE ( [Clients par Jour Ouvert], r ) - 1, "+0 %;-0 %;0 %" ) & " vs réseau (" & FORMAT ( r, "#,0" ) & ")"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 9bbbbe0d-d7eb-452e-99f7-66f24d4c2b35
+
+	measure 'IBT Panier' = FORMAT ( [Panier Moyen], "0.00" ) & " €"
+		displayFolder: 12 - Infobulles
+		lineageTag: 9c850cef-49d8-4ce6-aebd-bbcb38cdf70d
+
+	measure 'IBT Panier Sous-titre' =
+			VAR r = CALCULATE ( [Panier Moyen], REMOVEFILTERS ( Dim_Magasin ) )
+			RETURN FORMAT ( DIVIDE ( [Panier Moyen], r ) - 1, "+0 %;-0 %;0 %" ) & " vs réseau (" & FORMAT ( r, "0.00" ) & " €)"
+		displayFolder: 12 - Infobulles
+		lineageTag: ede9838d-664f-40ca-a62e-a8663dc5a7d2
+
+	measure 'IBT Ouverture' = FORMAT ( [Taux Ouverture %], "0 %" )
+		displayFolder: 12 - Infobulles
+		lineageTag: 5ecb80f6-94e8-438f-ba16-d0f8bdc6f2e5
+
+	measure 'IBT Ouverture Sous-titre' = "des jours · réseau : " & FORMAT ( CALCULATE ( [Taux Ouverture %], REMOVEFILTERS ( Dim_Magasin ) ), "0 %" )
+		displayFolder: 12 - Infobulles
+		lineageTag: dc559ce5-f8d3-4a6d-b7d4-12696fe12621
+
+	measure 'IBT Couleur Clients' =
+			VAR e = DIVIDE ( [Clients par Jour Ouvert], CALCULATE ( [Clients par Jour Ouvert], REMOVEFILTERS ( Dim_Magasin ) ) ) - 1
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#5B6676" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: eb8d0b7f-fdf1-4c51-9289-2203b43e7926
+
+	measure 'IBT Couleur Panier' =
+			VAR e = DIVIDE ( [Panier Moyen], CALCULATE ( [Panier Moyen], REMOVEFILTERS ( Dim_Magasin ) ) ) - 1
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#5B6676" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 9f8708a8-c30f-4ae1-9cfc-c300b7e412e6
+
+	/// Profil du type de magasin en une phrase : clients, panier et bilan vs réseau
+	measure 'IBT Lecture' =
+			VAR rc = DIVIDE ( [Clients par Jour Ouvert], CALCULATE ( [Clients par Jour Ouvert], REMOVEFILTERS ( Dim_Magasin ) ) )
+			VAR rp = DIVIDE ( [Panier Moyen], CALCULATE ( [Panier Moyen], REMOVEFILTERS ( Dim_Magasin ) ) )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        rc > 1.1 && rp < 0.9, "Beaucoup de clients, mais un petit panier",
+			        rp > 1.1 && rc < 0.9, "Moins de clients, mais un panier plus élevé",
+			        rc > 1.1, "Plus de clients que la moyenne",
+			        rc < 0.9, "Moins de clients que la moyenne",
+			        "Clients et panier proches de la moyenne"
+			    )
+		displayFolder: 12 - Infobulles
+		lineageTag: f43776ae-e9d0-401c-a79b-46fa95c994d3
+
+	measure 'IB Lecture Mois Détail' =
+			VAR g = [Croissance CA YoY %]
+			VAR gj = [Croissance CA Constant %]
+			VAR tot = CALCULATE ( DISTINCTCOUNT ( Dim_Magasin[ID Magasin] ), REMOVEFILTERS ( Dim_Magasin ) )
+			VAR manque = [Nombre de Magasins Actifs] < tot
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( g ), "Première année des données.",
+			        g < 0 && gj >= -0.01 && manque, "Chaque magasin a vendu autant ou plus par jour.",
+			        g < 0 && gj >= -0.01, "Moins de jours d'ouverture qu'un an plus tôt.",
+			        g < 0, "Chaque magasin a vendu moins par jour.",
+			        gj >= 0, "Chaque magasin a vendu plus par jour.",
+			        "Plus de jours d'ouverture, ventes par jour en léger recul."
+			    )
+		displayFolder: 12 - Infobulles
+		lineageTag: 9f754513-b862-44e8-b3fd-2be2d0e94949
+
+	measure 'IBT Lecture Bilan' =
+			VAR e = [Écart CA Jour vs Réseau %]
+			RETURN IF ( ABS ( e ) < 0.03, "Au final : dans la moyenne du réseau.", IF ( e > 0, "Au final : bien au-dessus de la moyenne du réseau.", "Au final : en dessous de la moyenne du réseau." ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 81a74138-4260-49b3-87ca-ce30f09f6c15
+
+	measure 'Couleur IBT Bilan' =
+			VAR e = [Écart CA Jour vs Réseau %]
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#5B6676" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 31dbfdc6-b9ad-4899-b469-26c084ed3e60
+
+	/// CA moyen par magasin et par jour ouvert sur la sélection (année, trimestre, type), tous mois et tous jours confondus : sert de moyenne de référence
+	measure 'Réf Moyenne Période' =
+			CALCULATE (
+			    [CA Moyen par Jour],
+			    REMOVEFILTERS (
+			        Dim_Calendrier[Mois], Dim_Calendrier[Mois No], Dim_Calendrier[Mois Abrege],
+			        Dim_Calendrier[Jour Semaine], Dim_Calendrier[Jour Semaine No], Dim_Calendrier[Jour Semaine Abrege],
+			        Dim_Calendrier[Jour No]
+			    )
+			)
+		formatString: #,0 "€"
+		displayFolder: 13 - Page Temporelle
+		lineageTag: a96ee243-3931-49ad-8a71-88580859cc58
+
+	measure 'Écart vs Moyenne Période %' = DIVIDE ( [CA Moyen par Jour], [Réf Moyenne Période] ) - 1
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 12c45d9b-379a-450e-84ad-8ad4f1e5f269
+
+	measure 'Couleur Barre Période' =
+			VAR e = [Écart vs Moyenne Période %]
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#A8DDBF", e <= -0.03, "#F4B9B6", "#CDD3DB" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: c9f15d53-5d0a-4096-826b-f5733d8c030c
+
+	measure 'Couleur Texte Période' =
+			VAR e = [Écart vs Moyenne Période %]
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#5B6676" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: eeec9474-ca21-419c-b55d-e26a8b9f7a89
+
+	/// CA moyen par magasin et par jour ouvert, du lundi au samedi (le dimanche, 97 % des magasins sont fermés)
+	measure 'Ventes Jour Semaine' = IF ( SELECTEDVALUE ( Dim_Calendrier[Jour Semaine No] ) = 7, BLANK (), [CA Moyen par Jour] )
+		formatString: #,0 "€"
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 38fcbf22-f788-4a03-b0f9-f6a68e59843a
+
+	measure 'Meilleur Mois Nom' =
+			VAR T = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Calendrier[Mois] ), "@v", [CA Moyen par Jour] ), NOT ISBLANK ( [@v] ) )
+			VAR m = MAXX ( TOPN ( 1, T, [@v], DESC ), Dim_Calendrier[Mois] )
+			RETURN UPPER ( LEFT ( m, 1 ) ) & MID ( m, 2, 20 )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: cc5ac34f-96fe-4320-9bbc-e3257cfb1344
+
+	measure 'Meilleur Mois Écart %' =
+			VAR ref = [Réf Moyenne Période]
+			VAR T = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Calendrier[Mois] ), "@v", [CA Moyen par Jour] ), NOT ISBLANK ( [@v] ) )
+			RETURN DIVIDE ( MAXX ( T, [@v] ), ref ) - 1
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 244e4a17-bb42-4877-90b4-72e556ac927b
+
+	measure 'Meilleur Mois Valeur' = MAXX ( FILTER ( ADDCOLUMNS ( VALUES ( Dim_Calendrier[Mois] ), "@v", [CA Moyen par Jour] ), NOT ISBLANK ( [@v] ) ), [@v] )
+		formatString: #,0 "€"
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 2ff180c4-18fb-441c-b314-916dfb29f18a
+
+	measure 'Meilleur Jour Nom' =
+			VAR T = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Calendrier[Jour Semaine] ), "@v", [Ventes Jour Semaine] ), NOT ISBLANK ( [@v] ) )
+			RETURN MAXX ( TOPN ( 1, T, [@v], DESC ), Dim_Calendrier[Jour Semaine] )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 38cfd18e-3d65-4975-b14d-aeed71b57dab
+
+	measure 'Meilleur Jour Écart %' =
+			VAR ref = [Réf Moyenne Période]
+			VAR T = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Calendrier[Jour Semaine] ), "@v", [Ventes Jour Semaine] ), NOT ISBLANK ( [@v] ) )
+			RETURN DIVIDE ( MAXX ( T, [@v] ), ref ) - 1
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 04c63c6e-d065-4040-8e6e-18bc0b9bfff6
+
+	measure 'Plus Faible Jour Nom' =
+			VAR T = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Calendrier[Jour Semaine] ), "@v", [Ventes Jour Semaine] ), NOT ISBLANK ( [@v] ) )
+			RETURN MAXX ( TOPN ( 1, T, [@v], ASC ), Dim_Calendrier[Jour Semaine] )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 4b11b810-d01d-494b-8778-6406795ff898
+
+	measure 'Plus Faible Jour Écart %' =
+			VAR ref = [Réf Moyenne Période]
+			VAR T = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Calendrier[Jour Semaine] ), "@v", [Ventes Jour Semaine] ), NOT ISBLANK ( [@v] ) )
+			RETURN DIVIDE ( MINX ( T, [@v] ), ref ) - 1
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 320926e2-e5c9-4fd5-8623-3608562070ac
+
+	measure 'Samedi Hors Promo' = CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Calendrier[Jour Semaine], Dim_Calendrier[Jour Semaine No], Dim_Calendrier[Jour Semaine Abrege] ), Dim_Calendrier[Jour Semaine No] = 6, 'Fait_Historique des ventes'[Promotion active] = 0 )
+		formatString: #,0 "€"
+		displayFolder: 13 - Page Temporelle
+		lineageTag: b391647b-cadd-41ca-86d1-a03abb46c1df
+
+	/// CA moyen par magasin et par jour ouvert, du lundi au vendredi, les jours sans promotion
+	measure 'Semaine Hors Promo' = CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Calendrier[Jour Semaine], Dim_Calendrier[Jour Semaine No], Dim_Calendrier[Jour Semaine Abrege] ), Dim_Calendrier[Jour Semaine No] <= 5, 'Fait_Historique des ventes'[Promotion active] = 0 )
+		formatString: #,0 "€"
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 57be5220-9b77-4e48-9f75-280744d7b2de
+
+	measure 'Début de Mois Écart %' =
+			VAR ref = [Réf Moyenne Période]
+			RETURN DIVIDE ( CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Calendrier[Jour No] ), Dim_Calendrier[Jour No] <= 5 ), ref ) - 1
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 13 - Page Temporelle
+		lineageTag: e08f79c9-889c-4090-8fa8-c157d396153b
+
+	/// Écart du CA par magasin et par jour du 15 au 23 décembre à la moyenne de la période
+	measure 'Noël Écart %' =
+			VAR ref = [Réf Moyenne Période]
+			VAR v = CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Calendrier[Mois], Dim_Calendrier[Mois No], Dim_Calendrier[Jour No] ), Dim_Calendrier[Mois No] = 12, Dim_Calendrier[Jour No] >= 15, Dim_Calendrier[Jour No] <= 23 )
+			RETURN IF ( NOT ISBLANK ( v ), DIVIDE ( v, ref ) - 1 )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 283aaf4e-4a69-4dd7-bad2-45cd521450d0
+
+	measure 'KPIT Mois' = [Meilleur Mois Nom]
+		displayFolder: 13 - Page Temporelle
+		lineageTag: e475bfdd-f039-4341-a830-06409c95f8d6
+
+	measure 'KPIT Mois Sous-titre' = FORMAT ( [Meilleur Mois Écart %], "+0 %;-0 %" ) & " de ventes par magasin et par jour"
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 9db37067-62ae-4f49-b486-9b5f333e4f2e
+
+	measure 'KPIT Jour' =
+			VAR j = [Meilleur Jour Nom]
+			RETURN UPPER ( LEFT ( j, 1 ) ) & MID ( j, 2, 20 )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 0852d7e1-9d90-4259-8db9-8d14ea2d59b8
+
+	measure 'KPIT Jour Sous-titre' = FORMAT ( [Meilleur Jour Écart %], "+0 %;-0 %" ) & " par rapport à un jour moyen"
+		displayFolder: 13 - Page Temporelle
+		lineageTag: d44834f9-93e5-4893-aef9-f84afa6d920e
+
+	measure 'KPIT Début Mois' =
+			VAR e = [Début de Mois Écart %]
+			RETURN IF ( ISBLANK ( e ), "—", IF ( e >= 0, "▲ ", "▼ " ) & FORMAT ( e, "+0 %;-0 %" ) )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 45ed3f44-b02a-46d0-a99f-1665a8e30935
+
+	measure 'KPIT Début Mois Sous-titre' = "les 5 premiers jours de chaque mois"
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 330f98af-8467-410d-98c4-1e62d7c8551d
+
+	measure 'KPIT Noël' =
+			VAR e = [Noël Écart %]
+			RETURN IF ( ISBLANK ( e ), "—", IF ( e >= 0, "▲ ", "▼ " ) & FORMAT ( e, "+0 %;-0 %" ) )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 6c40b23f-b813-47c9-8bf6-429e294e7617
+
+	measure 'KPIT Noël Sous-titre' = IF ( ISBLANK ( [Noël Écart %] ), "pas de mois de décembre dans la sélection", "du 15 au 23 décembre, vs un jour moyen" )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 3d4e0a64-88cd-4b1b-852f-fa5329484b56
+
+	measure 'Couleur KPIT Début Mois' =
+			VAR e = [Début de Mois Écart %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( e ), "#8A94A3", e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: fd4af1e2-307d-40bf-bd8a-deb5b9b6d05d
+
+	measure 'Couleur KPIT Noël' =
+			VAR e = [Noël Écart %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( e ), "#8A94A3", e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: ec023942-1e26-4994-be04-0ab5de3dd9e3
+
+	measure 'Icone KPIT Mois' = imgBadgeEmbeddedAllIcons ( "trophy", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: b26252be-0481-48cd-9113-ec452eacf8d4
+		dataCategory: ImageUrl
+
+	measure 'Icone KPIT Jour' = imgBadgeEmbeddedAllIcons ( "calendar-1", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 72069e80-f9f4-4795-bc06-7a122921eb00
+		dataCategory: ImageUrl
+
+	measure 'Icone KPIT Début Mois' = imgBadgeEmbeddedAllIcons ( "wallet", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 188658f9-0942-4b18-98f1-7cab38b0ea79
+		dataCategory: ImageUrl
+
+	measure 'Icone KPIT Noël' = imgBadgeEmbeddedAllIcons ( "gift", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 64c0ed46-3ada-4468-b086-3b2473ed6323
+		dataCategory: ImageUrl
+
+	measure 'Message Clé Temps Ligne 1' =
+			VAR m = [Meilleur Mois Nom]
+			VAR j = [Meilleur Jour Nom]
+			RETURN
+			    IF ( ISBLANK ( [CA Total] ), "Aucune vente dans la sélection.",
+			        m & " est le mois le plus fort (" & FORMAT ( [Meilleur Mois Écart %], "+0 %;-0 %" ) & ") et le " & j
+			            & " le meilleur jour de la semaine (" & FORMAT ( [Meilleur Jour Écart %], "+0 %;-0 %" ) & "), par rapport à un jour moyen." )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 1abd74b1-4a6c-45cc-8d93-b6d18ea8116c
+
+	measure 'Message Clé Temps Ligne 2' =
+			VAR __txt =
+			    VAR s = [Samedi Hors Promo]
+			    VAR w = [Semaine Hors Promo]
+			    VAR r = DIVIDE ( s, w ) - 1
+			    VAR Comp = SWITCH ( TRUE (), ABS ( r ) < 0.03, "autant qu'un jour de semaine", r > 0, "plus qu'un jour de semaine", r > -0.1, "un peu moins qu'un jour de semaine", "nettement moins qu'un jour de semaine" )
+			    RETURN
+			        IF ( ISBLANK ( s ) || ISBLANK ( w ), BLANK (),
+			            "→ Le samedi n'a jamais de promotion. À conditions égales (jours sans promo), il vend " & Comp
+			                & " : " & FORMAT ( s, "#,0" ) & " € contre " & FORMAT ( w, "#,0" ) & " € par magasin." )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 9b80abbc-b859-43c0-bb3a-083d22e7fd8e
+
+	measure 'Titre Graphique Mois' =
+			VAR __txt =
+			    "① " & [Meilleur Mois Nom] & " est le mois le plus fort : " & FORMAT ( [Meilleur Mois Valeur], "#,0" ) & " € par magasin et par jour, " & FORMAT ( [Meilleur Mois Écart %], "+0 %;-0 %" ) & " vs la moyenne"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 09 - Titres et textes
+		lineageTag: b62a13f5-282b-4d59-bada-a61ebfe4d9b0
+
+	measure 'Titre Graphique Jours' = "② Le " & [Meilleur Jour Nom] & " est le meilleur jour (" & FORMAT ( [Meilleur Jour Écart %], "+0 %;-0 %" ) & "), le " & [Plus Faible Jour Nom] & " le plus faible (" & FORMAT ( [Plus Faible Jour Écart %], "+0 %;-0 %" ) & ")"
+		displayFolder: 09 - Titres et textes
+		lineageTag: b7075497-6af7-46a6-9ee6-26b3e0c0a44b
+
+	measure 'Titre Graphique Jour du Mois' =
+			VAR e = [Début de Mois Écart %]
+			RETURN "③ Les 5 premiers jours du mois vendent " & FORMAT ( ABS ( e ), "0 %" ) & IF ( e >= 0, " de plus", " de moins" ) & " que la moyenne"
+		displayFolder: 09 - Titres et textes
+		lineageTag: 2ad65286-2071-489d-ad14-d73bb2f698ed
+
+	measure 'Réf Clients Période' = CALCULATE ( [Clients par Jour Ouvert], REMOVEFILTERS ( Dim_Calendrier[Mois], Dim_Calendrier[Mois No], Dim_Calendrier[Mois Abrege], Dim_Calendrier[Jour Semaine], Dim_Calendrier[Jour Semaine No], Dim_Calendrier[Jour Semaine Abrege], Dim_Calendrier[Jour No] ) )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 4137d76d-efd2-41a6-b54a-e151ce5d6746
+
+	measure 'Réf Panier Période' = CALCULATE ( [Panier Moyen], REMOVEFILTERS ( Dim_Calendrier[Mois], Dim_Calendrier[Mois No], Dim_Calendrier[Mois Abrege], Dim_Calendrier[Jour Semaine], Dim_Calendrier[Jour Semaine No], Dim_Calendrier[Jour Semaine Abrege], Dim_Calendrier[Jour No] ) )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 39533725-d9ea-4f80-88c6-34bfa9d80afe
+
+	measure 'Réf Promo Période' =
+			VAR f = CALCULATETABLE ( VALUES ( 'Fait_Historique des ventes'[Promotion active] ) )
+			RETURN CALCULATE ( DIVIDE ( CALCULATE ( [Jours Ouverts], 'Fait_Historique des ventes'[Promotion active] = 1 ), [Jours Ouverts] ), REMOVEFILTERS ( Dim_Calendrier[Mois], Dim_Calendrier[Mois No], Dim_Calendrier[Mois Abrege], Dim_Calendrier[Jour Semaine], Dim_Calendrier[Jour Semaine No], Dim_Calendrier[Jour Semaine Abrege], Dim_Calendrier[Jour No] ) )
+		displayFolder: 13 - Page Temporelle
+		lineageTag: 12d88fe5-296b-47b3-9898-49225e6715f5
+
+	/// Part des jours d'ouverture (magasin-jour) avec une promotion active
+	measure 'Part Jours Promo %' = DIVIDE ( CALCULATE ( [Jours Ouverts], 'Fait_Historique des ventes'[Promotion active] = 1 ), [Jours Ouverts] )
+		formatString: 0 %
+		displayFolder: 03 - Promotions
+		lineageTag: 8853e3cf-0304-4c2e-8538-8a25dc23cdca
+
+	measure 'IBP Titre' =
+			VAR j = SELECTEDVALUE ( Dim_Calendrier[Jour Semaine] )
+			VAR d = SELECTEDVALUE ( Dim_Calendrier[Jour No] )
+			VAR m = SELECTEDVALUE ( Dim_Calendrier[Mois] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISFILTERED ( Dim_Calendrier[Jour Semaine] ) && NOT ISBLANK ( j ), "Le " & j,
+			        ISFILTERED ( Dim_Calendrier[Jour No] ) && NOT ISBLANK ( d ), "Le " & d & IF ( d = 1, "er", "" ) & " de chaque mois",
+			        ISFILTERED ( Dim_Calendrier[Mois] ) && NOT ISBLANK ( m ), UPPER ( LEFT ( m, 1 ) ) & MID ( m, 2, 20 ),
+			        "Période sélectionnée"
+			    )
+		displayFolder: 12 - Infobulles
+		lineageTag: f5318f4c-b9db-4f44-8529-065406b279a0
+
+	measure 'IBP CA Jour' =
+			VAR __txt =
+			    FORMAT ( [CA Moyen par Jour], "#,0" ) & " €"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 982f346c-1b41-4c94-85ff-bea4e02b5b66
+
+	measure 'IBP CA Jour Sous-titre' =
+			VAR __txt =
+			    FORMAT ( [Écart vs Moyenne Période %], "+0 %;-0 %;0 %" ) & " vs moyenne (" & FORMAT ( [Réf Moyenne Période], "#,0" ) & " €)"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 60db406b-aed4-4bf5-9ee4-f936473409a3
+
+	measure 'IBP Clients' =
+			VAR __txt =
+			    FORMAT ( [Clients par Jour Ouvert], "#,0" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: a260e00b-3826-42a7-a134-b802103c59f3
+
+	measure 'IBP Clients Sous-titre' =
+			VAR __txt =
+			    VAR r = [Réf Clients Période]
+			    RETURN FORMAT ( DIVIDE ( [Clients par Jour Ouvert], r ) - 1, "+0 %;-0 %;0 %" ) & " vs moyenne (" & FORMAT ( r, "#,0" ) & ")"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: ec4a79c3-17cb-45b4-b328-4728e663c847
+
+	measure 'IBP Panier' = FORMAT ( [Panier Moyen], "0.00" ) & " €"
+		displayFolder: 12 - Infobulles
+		lineageTag: 14a452d0-0001-4e09-8d5e-94635d02fe95
+
+	measure 'IBP Panier Sous-titre' =
+			VAR r = [Réf Panier Période]
+			RETURN FORMAT ( DIVIDE ( [Panier Moyen], r ) - 1, "+0 %;-0 %;0 %" ) & " vs moyenne (" & FORMAT ( r, "0.00" ) & " €)"
+		displayFolder: 12 - Infobulles
+		lineageTag: 1ea865dd-59a1-4f91-827a-03411b2bc3a9
+
+	measure 'IBP Promo' = FORMAT ( COALESCE ( [Part Jours Promo %], 0 ), "0 %" )
+		displayFolder: 12 - Infobulles
+		lineageTag: 5b6b2c02-3758-4f4a-8085-d5c24305887c
+
+	measure 'IBP Promo Sous-titre' = "des jours en promo · moyenne : " & FORMAT ( [Réf Promo Période], "0 %" )
+		displayFolder: 12 - Infobulles
+		lineageTag: 558a5c01-caac-4623-8d1f-d0ceb35535f2
+
+	measure 'IBP Couleur Clients' =
+			VAR e = DIVIDE ( [Clients par Jour Ouvert], [Réf Clients Période] ) - 1
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#5B6676" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 5838e2c7-42d0-46e0-836a-839f7df2ade5
+
+	measure 'IBP Couleur Panier' =
+			VAR e = DIVIDE ( [Panier Moyen], [Réf Panier Période] ) - 1
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#5B6676" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 2c771d5a-3209-49dc-92d1-43ac3ff5d1ca
+
+	/// Ce qui explique l'écart de la période survolée : nombre de clients, panier, promotions
+	measure 'IBP Lecture' =
+			VAR rc = DIVIDE ( [Clients par Jour Ouvert], [Réf Clients Période] ) - 1
+			VAR rp = DIVIDE ( [Panier Moyen], [Réf Panier Période] ) - 1
+			VAR pr = [Part Jours Promo %]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        pr = 0 || ISBLANK ( pr ), "Aucune promotion ces jours-là",
+			        rc >= 0.03 && rp >= 0.03, "Plus de clients et un panier plus élevé",
+			        rc >= 0.03, "L'écart vient surtout du nombre de clients",
+			        rp >= 0.03, "L'écart vient surtout du panier",
+			        rc <= -0.03 && rp <= -0.03, "Moins de clients et un panier plus petit",
+			        rc <= -0.03, "Moins de clients que d'habitude",
+			        rp <= -0.03, "Un panier plus petit que d'habitude",
+			        "Clients et panier dans la moyenne"
+			    )
+		displayFolder: 12 - Infobulles
+		lineageTag: 81374a39-b92b-478e-8cb5-1a5135248ceb
+
+	measure 'IBP Lecture Bilan' =
+			VAR e = [Écart vs Moyenne Période %]
+			RETURN IF ( ABS ( e ) < 0.03, "Au final : dans la moyenne.", "Au final : " & FORMAT ( ABS ( e ), "0 %" ) & IF ( e > 0, " au-dessus de la moyenne.", " en dessous de la moyenne." ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 8703fd6a-5c48-4ecb-9efc-3d87ac4c8369
+
+	/// Ventes moyennes d'un magasin par jour d'ouverture, les jours de promotion (lundi à vendredi)
+	measure 'Ventes Jour Avec Promo' = CALCULATE ( [CA Moyen par Jour], 'Fait_Historique des ventes'[Promotion active] = 1, KEEPFILTERS ( Dim_Calendrier[Jour Semaine No] <= 5 ) )
+		formatString: #,0 "€"
+		displayFolder: 14 - Page Promotions
+		lineageTag: 521c62cb-c85b-4117-8dc4-0e84758a4781
+
+	/// Ventes moyennes d'un magasin par jour d'ouverture, les jours sans promotion (lundi à vendredi, pour comparer à jours égaux)
+	measure 'Ventes Jour Sans Promo' = CALCULATE ( [CA Moyen par Jour], 'Fait_Historique des ventes'[Promotion active] = 0, KEEPFILTERS ( Dim_Calendrier[Jour Semaine No] <= 5 ) )
+		formatString: #,0 "€"
+		displayFolder: 14 - Page Promotions
+		lineageTag: 3a434f61-8016-4ad4-a902-7bd3060806de
+
+	measure 'Clients Jour Avec Promo' = CALCULATE ( [Clients par Jour Ouvert], 'Fait_Historique des ventes'[Promotion active] = 1, KEEPFILTERS ( Dim_Calendrier[Jour Semaine No] <= 5 ) )
+		formatString: #,0
+		displayFolder: 14 - Page Promotions
+		lineageTag: d5c4d25e-d5fd-479d-a73c-937ea65e211e
+
+	measure 'Clients Jour Sans Promo' = CALCULATE ( [Clients par Jour Ouvert], 'Fait_Historique des ventes'[Promotion active] = 0, KEEPFILTERS ( Dim_Calendrier[Jour Semaine No] <= 5 ) )
+		formatString: #,0
+		displayFolder: 14 - Page Promotions
+		lineageTag: b45e65ad-9150-4586-aa3e-7e03f767c660
+
+	measure 'Panier Avec Promo' = CALCULATE ( [Panier Moyen], 'Fait_Historique des ventes'[Promotion active] = 1, KEEPFILTERS ( Dim_Calendrier[Jour Semaine No] <= 5 ) )
+		formatString: #,0.00 "€"
+		displayFolder: 14 - Page Promotions
+		lineageTag: 0ac1f15b-303f-41cf-b88e-5506b2064d01
+
+	measure 'Panier Sans Promo' = CALCULATE ( [Panier Moyen], 'Fait_Historique des ventes'[Promotion active] = 0, KEEPFILTERS ( Dim_Calendrier[Jour Semaine No] <= 5 ) )
+		formatString: #,0.00 "€"
+		displayFolder: 14 - Page Promotions
+		lineageTag: 877cc03a-ab71-47c5-a570-948021d0b4b9
+
+	/// Combien un magasin vend de plus un jour de promotion qu'un jour sans promotion, du lundi au vendredi
+	measure 'Gain Promo %' = DIVIDE ( [Ventes Jour Avec Promo] - [Ventes Jour Sans Promo], [Ventes Jour Sans Promo] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: b28d07b3-64e7-49a0-938a-93e4853e86ee
+
+	measure 'Gain Clients Promo %' = DIVIDE ( [Clients Jour Avec Promo] - [Clients Jour Sans Promo], [Clients Jour Sans Promo] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: 7a642551-9926-45c7-a90b-5cfe590d7239
+
+	measure 'Gain Panier Promo %' = DIVIDE ( [Panier Avec Promo] - [Panier Sans Promo], [Panier Sans Promo] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: 9e486cda-9b47-4b2f-88d4-82eef7f4b996
+
+	/// Gain moyen d'un jour de promo pour la sélection des segments, sans le découpage du graphique (jour, mois, type)
+	measure 'Réf Gain Promo' = CALCULATE ( [Gain Promo %], REMOVEFILTERS ( Dim_Calendrier[Jour Semaine], Dim_Calendrier[Jour Semaine No], Dim_Calendrier[Jour Semaine Abrege], Dim_Calendrier[Mois Annee Court], Dim_Calendrier[Annee Mois No] ), REMOVEFILTERS ( Dim_Magasin[Type de magasin libellé] ) )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: baf5448f-3f10-4696-b737-41835fb201f1
+
+	measure 'Part Jours Promo Semaine %' = DIVIDE ( CALCULATE ( [Jours Ouverts], 'Fait_Historique des ventes'[Promotion active] = 1, KEEPFILTERS ( Dim_Calendrier[Jour Semaine No] <= 5 ) ), CALCULATE ( [Jours Ouverts], KEEPFILTERS ( Dim_Calendrier[Jour Semaine No] <= 5 ) ) )
+		formatString: 0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: 9fc19af0-c72f-4808-8939-5cd0919a71b2
+
+	measure 'Part CA Promo %' = DIVIDE ( [CA avec Promo], [CA Total] )
+		formatString: 0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: 639269ae-31a2-47f9-bd79-0d382ccabbb9
+
+	measure 'Part Jours Promo Total %' = DIVIDE ( CALCULATE ( [Jours Ouverts], 'Fait_Historique des ventes'[Promotion active] = 1 ), [Jours Ouverts] )
+		formatString: 0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: 6236e8b1-dfba-4dc7-93e4-6dc4b5e66294
+
+	measure 'Magasins Gagnants Promo' = COUNTROWS ( FILTER ( VALUES ( Dim_Magasin[ID Magasin] ), [Gain Promo %] > 0 ) )
+		formatString: #,0
+		displayFolder: 14 - Page Promotions
+		lineageTag: dcc316c5-769d-4a67-a5ae-99882b2e3a72
+
+	measure 'Magasins Mesurés Promo' = COUNTROWS ( FILTER ( VALUES ( Dim_Magasin[ID Magasin] ), NOT ISBLANK ( [Gain Promo %] ) ) )
+		formatString: #,0
+		displayFolder: 14 - Page Promotions
+		lineageTag: 2f001ae3-8e92-4ee2-9ffd-f48b7adf4fef
+
+	measure 'Meilleur Jour Promo Nom' =
+			VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Dim_Calendrier[Jour Semaine] ), Dim_Calendrier[Jour Semaine No] <= 5 ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) )
+			RETURN MAXX ( TOPN ( 1, t, [g], DESC ), Dim_Calendrier[Jour Semaine] )
+		displayFolder: 14 - Page Promotions
+		lineageTag: dd2c9c9e-f36f-4893-9898-c36bd232190f
+
+	measure 'Meilleur Jour Promo Gain' =
+			VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Dim_Calendrier[Jour Semaine] ), Dim_Calendrier[Jour Semaine No] <= 5 ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) )
+			RETURN MAXX ( t, [g] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: 20c0c81e-3614-45ab-a739-a62b86516f85
+
+	measure 'Plus Faible Jour Promo Nom' =
+			VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Dim_Calendrier[Jour Semaine] ), Dim_Calendrier[Jour Semaine No] <= 5 ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) )
+			RETURN MAXX ( TOPN ( 1, t, [g], ASC ), Dim_Calendrier[Jour Semaine] )
+		displayFolder: 14 - Page Promotions
+		lineageTag: 8d72fcf3-1641-4cb2-9379-065619d3330c
+
+	measure 'Plus Faible Jour Promo Gain' =
+			VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Dim_Calendrier[Jour Semaine] ), Dim_Calendrier[Jour Semaine No] <= 5 ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) )
+			RETURN MINX ( t, [g] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: c86cf666-351d-42c4-ac67-cade4170516a
+
+	measure 'Meilleur Type Promo Nom' =
+			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Magasin[Type de magasin] ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) )
+			RETURN MAXX ( TOPN ( 1, t, [g], DESC ), Dim_Magasin[Type de magasin] )
+		displayFolder: 14 - Page Promotions
+		lineageTag: 37ded2d6-f3c1-4bf0-ad0e-a12350b4d251
+
+	measure 'Meilleur Type Promo Gain' =
+			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Magasin[Type de magasin] ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) )
+			RETURN MAXX ( t, [g] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: dc8875e3-9a96-41d5-a8d0-8494aa0f2d8a
+
+	measure 'Plus Faible Type Promo Nom' =
+			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Magasin[Type de magasin] ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) )
+			RETURN MAXX ( TOPN ( 1, t, [g], ASC ), Dim_Magasin[Type de magasin] )
+		displayFolder: 14 - Page Promotions
+		lineageTag: 09cd9178-0637-49e5-b453-519fafe08a1f
+
+	measure 'Plus Faible Type Promo Gain' =
+			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Magasin[Type de magasin] ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) )
+			RETURN MINX ( t, [g] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: 749134de-3035-41aa-b860-04b1826436d4
+
+	measure 'Gain Promo Mois Min' = MINX ( FILTER ( ADDCOLUMNS ( VALUES ( Dim_Calendrier[Mois Annee Court] ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) ), [g] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: 458332dc-e492-471e-a27a-b05a4b0be593
+
+	measure 'Gain Promo Mois Max' = MAXX ( FILTER ( ADDCOLUMNS ( VALUES ( Dim_Calendrier[Mois Annee Court] ), "g", [Gain Promo %] ), NOT ISBLANK ( [g] ) ), [g] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: d631ccf8-689d-4a12-b89e-38c61c0937c2
+
+	/// Ventes moyennes par jour des magasins entrés dans le programme Promo2 en 2014
+	measure 'Ventes Jour Promo2 Entrés 2014' = CALCULATE ( [CA Moyen par Jour], Dim_Magasin[Promo2 Active] = 1, Dim_Magasin[Promo2 Depuis année] = 2014 )
+		formatString: #,0 "€"
+		displayFolder: 14 - Page Promotions
+		lineageTag: e763ac2e-7351-4b49-92b3-4f5276e257d3
+
+	/// Ventes moyennes par jour des magasins jamais inscrits au programme Promo2
+	measure 'Ventes Jour Jamais Promo2' = CALCULATE ( [CA Moyen par Jour], Dim_Magasin[Promo2 Active] = 0 )
+		formatString: #,0 "€"
+		displayFolder: 14 - Page Promotions
+		lineageTag: 77add10c-7b32-498a-9e1a-40cf83b1f5f3
+
+	measure 'Écart Promo2 2014 %' = DIVIDE ( [Ventes Jour Promo2 Entrés 2014] - [Ventes Jour Jamais Promo2], [Ventes Jour Jamais Promo2] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 14 - Page Promotions
+		lineageTag: f01a97f0-458b-4ff8-ba07-d118f314435f
+
+	measure 'Nb Magasins Promo2 2014' = COUNTROWS ( CALCULATETABLE ( VALUES ( Dim_Magasin[ID Magasin] ), Dim_Magasin[Promo2 Active] = 1, Dim_Magasin[Promo2 Depuis année] = 2014 ) )
+		formatString: #,0
+		displayFolder: 14 - Page Promotions
+		lineageTag: 0e81f993-1ebb-4bf5-a0cd-85103916d370
+
+	measure 'Nb Magasins Jamais Promo2' = COUNTROWS ( CALCULATETABLE ( VALUES ( Dim_Magasin[ID Magasin] ), Dim_Magasin[Promo2 Active] = 0 ) )
+		formatString: #,0
+		displayFolder: 14 - Page Promotions
+		lineageTag: 8abe9045-e8c7-4bbc-acc9-529395cf4549
+
+	measure 'KPIP Gain' =
+			VAR g = [Gain Promo %]
+			RETURN IF ( ISBLANK ( g ), "—", IF ( g >= 0, "▲ ", "▼ " ) & FORMAT ( g, "+0 %;-0 %;0 %" ) )
+		displayFolder: 14 - Page Promotions
+		lineageTag: bc2c7c26-dfec-413c-84cb-24bc6f9ad01c
+
+	measure 'KPIP Gain Sous-titre' =
+			VAR __txt =
+			    IF ( ISBLANK ( [Gain Promo %] ), "pas de jour de promotion dans la sélection", FORMAT ( [Ventes Jour Avec Promo], "#,0" ) & " € par magasin et par jour, contre " & FORMAT ( [Ventes Jour Sans Promo], "#,0" ) & " € sans promo" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 14 - Page Promotions
+		lineageTag: d8fdbaf8-a6e0-4c6d-8dbf-f2287f9de44b
+
+	measure 'KPIP Magasins' =
+			VAR __txt =
+			    VAR m = [Magasins Mesurés Promo]
+			    RETURN IF ( m = 0 || ISBLANK ( m ), "—", FORMAT ( [Magasins Gagnants Promo], "#,0" ) & " sur " & FORMAT ( m, "#,0" ) )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 14 - Page Promotions
+		lineageTag: 2509008f-fa19-4467-adca-a094533e6480
+
+	measure 'KPIP Magasins Sous-titre' =
+			VAR __txt =
+			    VAR m = [Magasins Mesurés Promo]
+			    VAR g = [Magasins Gagnants Promo]
+			    RETURN SWITCH ( TRUE (), m = 0 || ISBLANK ( m ), "pas de magasin mesurable", g = m, "tous les magasins vendent plus en promotion", FORMAT ( m - g, "#,0" ) & " magasin(s) ne gagnent rien à la promotion" )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 14 - Page Promotions
+		lineageTag: cb99c6a2-aa90-4ab5-b6cf-351ad47708e5
+
+	measure 'KPIP Clients' =
+			VAR g = [Gain Clients Promo %]
+			RETURN IF ( ISBLANK ( g ), "—", FORMAT ( g, "+0 %;-0 %;0 %" ) & " de clients" )
+		displayFolder: 14 - Page Promotions
+		lineageTag: d65ded71-6e79-445d-9364-363b894d8c84
+
+	measure 'KPIP Clients Sous-titre' = IF ( ISBLANK ( [Gain Panier Promo %] ), " ", "et " & FORMAT ( [Gain Panier Promo %], "+0 %;-0 %;0 %" ) & " de panier moyen (" & FORMAT ( [Panier Avec Promo], "0.00" ) & " € contre " & FORMAT ( [Panier Sans Promo], "0.00" ) & " €)" )
+		displayFolder: 14 - Page Promotions
+		lineageTag: b370f355-82db-48fd-a044-c2cf1a269857
+
+	measure 'KPIP Poids' = IF ( ISBLANK ( [CA Total] ), "—", FORMAT ( [Part CA Promo %], "0 %" ) )
+		displayFolder: 14 - Page Promotions
+		lineageTag: b25a08c9-94e0-4781-9858-29658ec4f8b0
+
+	measure 'KPIP Poids Sous-titre' = "des ventes, faites sur " & FORMAT ( [Part Jours Promo Total %], "0 %" ) & " des jours d'ouverture"
+		displayFolder: 14 - Page Promotions
+		lineageTag: 10d75646-dee6-4152-b8a4-670e655152ca
+
+	measure 'Couleur KPIP Gain' =
+			VAR e = [Gain Promo %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( e ), "#8A94A3", e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 19aefc06-9351-4bc3-9de9-9784165d3647
+
+	measure 'Couleur KPIP Clients' =
+			VAR e = [Gain Clients Promo %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( e ), "#8A94A3", e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: ab2d8062-07f6-41f9-80a7-32cb3d7eb92a
+
+	measure 'Couleur Barre Gain Promo' =
+			VAR e = [Gain Promo %] - [Réf Gain Promo]
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#A8DDBF", e <= -0.03, "#F4B9B6", "#CDD3DB" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 256ec4ba-feee-4a0b-b370-80df0c5c59d2
+
+	measure 'Icone KPIP Gain' = imgBadgeEmbeddedAllIcons ( "badge-percent", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: a55270f0-09cd-44d3-bce4-1ab8e94499ba
+		dataCategory: ImageUrl
+
+	measure 'Icone KPIP Magasins' = imgBadgeEmbeddedAllIcons ( "store", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 6cd76eaa-cd4b-49a1-a70c-c77beab49551
+		dataCategory: ImageUrl
+
+	measure 'Icone KPIP Clients' = imgBadgeEmbeddedAllIcons ( "users", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 2c394d22-2c16-4c24-8fc4-8df1b8ab81d7
+		dataCategory: ImageUrl
+
+	measure 'Icone KPIP Poids' = imgBadgeEmbeddedAllIcons ( "chart-pie", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 3bfad482-bf76-4d72-8aca-d3b3a85cc98d
+		dataCategory: ImageUrl
+
+	measure 'Message Clé Promo Ligne 1' =
+			VAR __txt =
+			    VAR g = [Gain Promo %]
+			    VAR m = [Magasins Mesurés Promo]
+			    VAR w = [Magasins Gagnants Promo]
+			    RETURN
+			        IF ( ISBLANK ( g ), "Pas de jour de promotion dans la sélection : choisissez une autre période.",
+			            "Un jour de promotion, un magasin vend " & FORMAT ( ABS ( g ), "0 %" ) & IF ( g >= 0, " de plus", " de moins" )
+			                & " qu'un jour sans promotion (" & FORMAT ( [Ventes Jour Avec Promo], "#,0" ) & " € contre " & FORMAT ( [Ventes Jour Sans Promo], "#,0" ) & " €)"
+			                & IF ( m > 1 && w = m, ", et c'est vrai dans les " & FORMAT ( m, "#,0" ) & " magasins.", "." ) )
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 14 - Page Promotions
+		lineageTag: 8dc4e289-bd64-4002-aa3c-cbb2ec9b57d9
+
+	measure 'Message Clé Promo Ligne 2' =
+			VAR rc = [Gain Clients Promo %]
+			VAR rp = [Gain Panier Promo %]
+			VAR fc = FORMAT ( rc, "+0 %;-0 %;0 %" )
+			VAR fp = FORMAT ( rp, "+0 %;-0 %;0 %" )
+			VAR origine =
+			    SWITCH ( TRUE (),
+			        rc >= 0.03 && rp >= 0.03, "Le gain vient de clients plus nombreux (" & fc & ") et d'un panier plus élevé (" & fp & ").",
+			        rc >= 0.03, "Le gain vient surtout de clients plus nombreux (" & fc & ").",
+			        rp >= 0.03, "Le gain vient surtout d'un panier plus élevé (" & fp & ").",
+			        "Clients et panier bougent peu." )
+			VAR b = [Meilleur Jour Promo Nom]
+			VAR w = [Plus Faible Jour Promo Nom]
+			VAR fb = FORMAT ( [Meilleur Jour Promo Gain], "+0 %;-0 %;0 %" )
+			VAR fw = FORMAT ( [Plus Faible Jour Promo Gain], "+0 %;-0 %;0 %" )
+			VAR rythme =
+			    SWITCH ( TRUE (),
+			        ISBLANK ( b ) || b = w, "",
+			        b = "lundi" && w = "vendredi", " Il culmine le lundi (" & fb & ") et s'essouffle jusqu'au vendredi (" & fw & ").",
+			        " Il est le plus fort le " & b & " (" & fb & ") et le plus faible le " & w & " (" & fw & ")." )
+			RETURN IF ( ISBLANK ( [Gain Promo %] ), " ", "→ " & origine & rythme )
+		displayFolder: 14 - Page Promotions
+		lineageTag: 358267f1-16d7-4eda-ab40-27bada1c64d4
+
+	measure 'Titre Graphique Promo Jours' =
+			VAR b = [Meilleur Jour Promo Nom]
+			VAR w = [Plus Faible Jour Promo Nom]
+			VAR fb = FORMAT ( [Meilleur Jour Promo Gain], "+0 %;-0 %;0 %" )
+			VAR fw = FORMAT ( [Plus Faible Jour Promo Gain], "+0 %;-0 %;0 %" )
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( b ), "① Ventes avec et sans promotion, du lundi au vendredi",
+			        b = "lundi" && w = "vendredi", "① La promotion fait le plus vendre le lundi (" & fb & "), puis son effet s'essouffle jusqu'au vendredi (" & fw & ")",
+			        "① La promotion fait le plus vendre le " & b & " (" & fb & ") et le moins le " & w & " (" & fw & ")" )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 528c31ca-ebbc-479f-9d54-68af2a88adca
+
+	measure 'Titre Graphique Promo Type' =
+			VAR b = [Meilleur Type Promo Nom]
+			VAR w = [Plus Faible Type Promo Nom]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( b ), "② Gain d'un jour de promotion, par type de magasin",
+			        b = w, "② Un magasin de type " & b & " vend " & FORMAT ( [Meilleur Type Promo Gain], "0 %" ) & " de plus un jour de promotion",
+			        "② Le type " & b & " gagne le plus à la promotion (" & FORMAT ( [Meilleur Type Promo Gain], "+0 %;-0 %;0 %" ) & "), le type " & w & " le moins (" & FORMAT ( [Plus Faible Type Promo Gain], "+0 %;-0 %;0 %" ) & ")" )
+		displayFolder: 09 - Titres et textes
+		lineageTag: d368dc2a-c4b2-4562-9529-7a5124a670b0
+
+	measure 'Titre Graphique Promo Mois' =
+			VAR mn = [Gain Promo Mois Min]
+			VAR mx = [Gain Promo Mois Max]
+			VAR a1 = CALCULATE ( MIN ( Dim_Calendrier[Annee] ), 'Fait_Historique des ventes'[Promotion active] = 1 )
+			VAR periode = IF ( CALCULATE ( DISTINCTCOUNT ( Dim_Calendrier[Annee] ), 'Fait_Historique des ventes'[Promotion active] = 1 ) = 1, "chaque mois de " & a1, "chaque mois depuis " & a1 )
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( mn ), "③ Ventes avec et sans promotion, mois par mois",
+			        mn > 0, "③ L'effet ne s'use pas : " & periode & ", un jour de promotion vend de " & FORMAT ( mn, "0 %" ) & " à " & FORMAT ( mx, "0 %" ) & " de plus",
+			        "③ Ventes avec et sans promotion, mois par mois : l'écart va de " & FORMAT ( mn, "+0 %;-0 %" ) & " à " & FORMAT ( mx, "+0 %;-0 %" ) )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 639ad9e1-1660-4575-bf56-c51edb4f1db0
+
+	measure 'Titre Graphique Promo2' =
+			VAR av = CALCULATE ( [Écart Promo2 2014 %], REMOVEFILTERS ( Dim_Calendrier ), Dim_Calendrier[Annee] = 2013 )
+			VAR ap = CALCULATE ( [Écart Promo2 2014 %], REMOVEFILTERS ( Dim_Calendrier ), Dim_Calendrier[Annee] = 2015 )
+			VAR fav = FORMAT ( ABS ( av ), "0 %" ) & IF ( av < 0, " de moins", " de plus" )
+			VAR fap = FORMAT ( ABS ( ap ), "0 %" ) & IF ( ap < 0, " de moins", " de plus" )
+			RETURN
+			    IF ( ISBLANK ( av ) || ISBLANK ( ap ), "④ Programme Promo2 : pas assez de magasins entrés en 2014 dans cette sélection",
+			        IF ( ABS ( ap - av ) < 0.03,
+			            "④ Promo2 ne change rien de visible : ces magasins vendaient " & fav & " que les autres avant d'y entrer, et " & fap & " après",
+			            "④ Avant Promo2, ces magasins vendaient " & fav & " que les autres ; après, " & fap ) )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 6e54f403-6b8f-4250-90e0-bedf22071a24
+
+	measure 'Sous-titre Graphique Promo2' =
+			VAR __txt =
+			    "Promo2 = promo continue sur inscription · rose : " & FORMAT ( [Nb Magasins Promo2 2014], "#,0" ) & " entrés en 2014 · gris : " & FORMAT ( [Nb Magasins Jamais Promo2], "#,0" ) & " jamais inscrits"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 0d64a99a-4193-48cd-b56a-831b52abf653
+
+	measure 'IBPR Titre' =
+			VAR j = SELECTEDVALUE ( Dim_Calendrier[Jour Semaine] )
+			VAR t = SELECTEDVALUE ( Dim_Magasin[Type de magasin libellé] )
+			VAR m = SELECTEDVALUE ( Dim_Calendrier[Mois Annee Court] )
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISFILTERED ( Dim_Calendrier[Jour Semaine] ) && NOT ISBLANK ( j ), "Le " & j & ", avec ou sans promo",
+			        ISFILTERED ( Dim_Magasin[Type de magasin libellé] ) && NOT ISBLANK ( t ), "Magasins de " & LOWER ( LEFT ( t, 1 ) ) & MID ( t, 2, 20 ) & ", avec ou sans promo",
+			        ISFILTERED ( Dim_Calendrier[Mois Annee Court] ) && NOT ISBLANK ( m ), UPPER ( LEFT ( m, 1 ) ) & MID ( m, 2, 20 ) & ", avec ou sans promo",
+			        "Avec ou sans promo" )
+		displayFolder: 12 - Infobulles
+		lineageTag: 4830601d-89d7-4944-9ef5-85b65841406a
+
+	measure 'IBPR Ventes' = IF ( ISBLANK ( [Gain Promo %] ), "—", FORMAT ( [Gain Promo %], "+0 %;-0 %;0 %" ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 52f47dca-5063-4dc7-9852-766525201e7b
+
+	measure 'IBPR Ventes Sous-titre' =
+			VAR __txt =
+			    FORMAT ( [Ventes Jour Avec Promo], "#,0" ) & " € avec · " & FORMAT ( [Ventes Jour Sans Promo], "#,0" ) & " € sans"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 91c26d5f-b1e8-415b-95b0-232fdef4cb81
+
+	measure 'IBPR Clients' = IF ( ISBLANK ( [Gain Clients Promo %] ), "—", FORMAT ( [Gain Clients Promo %], "+0 %;-0 %;0 %" ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 39b46f89-e134-4519-a84f-ad5a69e6e5b8
+
+	measure 'IBPR Clients Sous-titre' =
+			VAR __txt =
+			    FORMAT ( [Clients Jour Avec Promo], "#,0" ) & " avec · " & FORMAT ( [Clients Jour Sans Promo], "#,0" ) & " sans"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 50b9bca6-907f-4f4f-91f0-d38e74713181
+
+	measure 'IBPR Panier' = IF ( ISBLANK ( [Gain Panier Promo %] ), "—", FORMAT ( [Gain Panier Promo %], "+0 %;-0 %;0 %" ) )
+		displayFolder: 12 - Infobulles
+		lineageTag: 65a1e905-bbab-49a7-a077-f871251b682a
+
+	measure 'IBPR Panier Sous-titre' = FORMAT ( [Panier Avec Promo], "0.00" ) & " € avec · " & FORMAT ( [Panier Sans Promo], "0.00" ) & " € sans"
+		displayFolder: 12 - Infobulles
+		lineageTag: f57d1f21-6edc-48ae-b418-7dfdb826a86b
+
+	measure 'IBPR Jours' = FORMAT ( [Part Jours Promo Semaine %], "0 %" )
+		displayFolder: 12 - Infobulles
+		lineageTag: 50fdcdb5-2608-4a7b-9b31-7f3458ee5c50
+
+	measure 'IBPR Jours Sous-titre' = "des jours ouverts (lundi à vendredi)"
+		displayFolder: 12 - Infobulles
+		lineageTag: d48e18fc-6f9c-4016-af15-888e830b66a8
+
+	measure 'IBPR Lecture' =
+			VAR rc = [Gain Clients Promo %]
+			VAR rp = [Gain Panier Promo %]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( rc ) || ISBLANK ( rp ), "Pas de jour de promotion ici",
+			        rc >= 0.03 && rc >= 1.5 * rp, "La promo attire surtout plus de clients",
+			        rp >= 0.03 && rp >= 1.5 * rc, "La promo fait surtout grimper le panier",
+			        rc >= 0.03 && rp >= 0.03, "Plus de clients et un panier plus élevé",
+			        "Clients et panier bougent peu" )
+		displayFolder: 12 - Infobulles
+		lineageTag: c7660d78-3058-4130-a532-30728074e6aa
+
+	measure 'IBPR Lecture Bilan' =
+			VAR g = [Gain Promo %]
+			VAR r = [Réf Gain Promo]
+			RETURN IF ( ISBLANK ( g ), " ", "Au final : " & FORMAT ( g, "+0 %;-0 %;0 %" ) & " de ventes un jour de promo (moyenne : " & FORMAT ( r, "+0 %;-0 %;0 %" ) & ")" )
+		displayFolder: 12 - Infobulles
+		lineageTag: e329a138-f247-4895-ad83-7c6542083d03
+
+	measure 'Couleur Texte Gain Promo' =
+			VAR e = [Gain Promo %] - [Réf Gain Promo]
+			RETURN SWITCH ( TRUE (), ISBLANK ( [Gain Promo %] ), "#5B6676", e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: fea8ddd1-582a-41d9-b4d4-f66b942bb71e
+
+	measure 'Couleur Texte Gain Clients' =
+			VAR e = [Gain Clients Promo %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( e ), "#5B6676", e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 42d6ea8b-4bed-4f54-8a19-81e25af2b7e6
+
+	measure 'Couleur Texte Gain Panier' =
+			VAR e = [Gain Panier Promo %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( e ), "#5B6676", e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: d6b95638-03d7-4e44-bb2c-702b3c77d173
+
+	measure 'Point Clé 1 Valeur' =
+			VAR g = [Croissance Annuelle Jour Ouvert %]
+			RETURN IF ( ISBLANK ( g ), "—", FORMAT ( g, "+0.0 %;-0.0 %" ) & " par an" )
+		displayFolder: 10 - Accueil
+		lineageTag: d13977fc-56e5-46cb-a540-5d941f03c5a7
+
+	measure 'Point Clé 1 Texte' = "de ventes par magasin et par jour ouvert, chaque année en moyenne"
+		displayFolder: 10 - Accueil
+		lineageTag: 30ddfc82-aad3-480f-9d97-c4c36bb9cdf1
+
+	measure 'Point Clé 2 Valeur' = IF ( ISBLANK ( [Gain Promo %] ), "—", FORMAT ( [Gain Promo %], "+0 %;-0 %" ) )
+		displayFolder: 10 - Accueil
+		lineageTag: 782f70fe-2c53-49c7-9555-010562841179
+
+	measure 'Point Clé 2 Texte' =
+			VAR __txt =
+			    "de ventes un jour de promotion (" & FORMAT ( [Ventes Jour Avec Promo], "#,0" ) & " € contre " & FORMAT ( [Ventes Jour Sans Promo], "#,0" ) & " € par magasin)"
+			RETURN IF ( ISBLANK ( __txt ), __txt, SUBSTITUTE ( __txt, UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 10 - Accueil
+		lineageTag: 8d567ea5-d107-4e32-8fd2-cae658046397
+
+	measure 'Point Clé 3 Valeur' = IF ( ISBLANK ( [Meilleur Mois Écart %] ), "—", FORMAT ( [Meilleur Mois Écart %], "+0 %;-0 %" ) )
+		displayFolder: 10 - Accueil
+		lineageTag: cf640041-321a-480a-a25d-56a94d141dba
+
+	measure 'Point Clé 3 Texte' = "de ventes par jour en " & LOWER ( [Meilleur Mois Nom] ) & ", le mois le plus fort de l'année"
+		displayFolder: 10 - Accueil
+		lineageTag: 2f068883-20af-42cd-bbc9-0d8b2bfe8960
+
+	measure 'Point Clé 4 Valeur' =
+			VAR T = ADDCOLUMNS ( VALUES ( Dim_Magasin[Type de magasin] ), "@v", [CA Moyen par Jour] )
+			VAR TypeHaut = MAXX ( TOPN ( 1, T, [@v], DESC ), Dim_Magasin[Type de magasin] )
+			VAR VHaut = MAXX ( TOPN ( 1, T, [@v], DESC ), [@v] )
+			VAR VAutres = CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Magasin ), Dim_Magasin[Type de magasin] <> TypeHaut )
+			RETURN IF ( ISBLANK ( VAutres ), "—", FORMAT ( DIVIDE ( VHaut, VAutres ) - 1, "+0 %;-0 %" ) )
+		displayFolder: 10 - Accueil
+		lineageTag: 723d1607-62ec-4b86-825d-dec0b624286e
+
+	measure 'Point Clé 4 Texte' =
+			VAR T = ADDCOLUMNS ( VALUES ( Dim_Magasin[Type de magasin] ), "@v", [CA Moyen par Jour] )
+			VAR TypeHaut = MAXX ( TOPN ( 1, T, [@v], DESC ), Dim_Magasin[Type de magasin] )
+			VAR n = CALCULATE ( DISTINCTCOUNT ( Dim_Magasin[ID Magasin] ), Dim_Magasin[Type de magasin] = TypeHaut )
+			RETURN "de ventes par jour pour le type " & TypeHaut & " que pour les autres (" & n & " magasins seulement)"
+		displayFolder: 10 - Accueil
+		lineageTag: 6660a658-d4c1-49bd-a28f-a2880c540ee4
+
+	/// Nombre de magasins qui manquent dans les données le mois le plus incomplet
+	measure 'Magasins Absents Max' =
+			VAR total = CALCULATE ( DISTINCTCOUNT ( 'Fait_Historique des ventes'[ID Magasin] ), REMOVEFILTERS ( Dim_Calendrier ) )
+			VAR mini = MINX ( CALCULATETABLE ( VALUES ( Dim_Calendrier[Annee Mois No] ), REMOVEFILTERS ( Dim_Calendrier ), Dim_Calendrier[Avec ventes] = TRUE () ), CALCULATE ( DISTINCTCOUNT ( 'Fait_Historique des ventes'[ID Magasin] ) ) )
+			RETURN total - mini
+		formatString: #,0
+		displayFolder: 10 - Accueil
+		lineageTag: 2e9960c9-ad88-4b89-86a3-6772b61a6325
+
+	measure 'Point Clé 5 Valeur' = FORMAT ( [Magasins Absents Max], "0" ) & " magasins"
+		displayFolder: 10 - Accueil
+		lineageTag: c685d1b8-72ef-45c8-9e85-c2e38297176c
+
+	measure 'Point Clé 5 Texte' = "absents de juillet à décembre 2014 : on compare donc par jour ouvert"
+		displayFolder: 10 - Accueil
+		lineageTag: 60437ca9-c733-4c07-84b7-f1c9a401dea0
+
+	/// Année choisie dans le segment ; si aucune année n'est choisie, dernière année qui a des ventes dans la sélection
+	measure 'Année Comparée' = IF ( DISTINCTCOUNT ( Dim_Calendrier[Annee] ) = 1, MAX ( Dim_Calendrier[Annee] ), CALCULATE ( MAX ( Dim_Calendrier[Annee] ), Dim_Calendrier[Avec ventes] = TRUE () ) )
+		formatString: 0
+		displayFolder: 02 - Performance temporelle
+		lineageTag: 59f2db42-19e5-42de-b4e5-80b812d77ce3
+
+	/// Évolution du CA de l'année comparée par rapport à la même période de l'année précédente
+	measure 'Croissance Comparée %' =
+			VAR y = [Année Comparée]
+			RETURN CALCULATE ( [Croissance CA YoY %], Dim_Calendrier[Annee] = y )
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: 02 - Performance temporelle
+		lineageTag: 09f9fe07-e4be-4913-8112-b79862fb0a0c
+
+	measure 'Variation Comparée' =
+			VAR y = [Année Comparée]
+			RETURN CALCULATE ( [Variation CA vs N-1], Dim_Calendrier[Annee] = y )
+		formatString: #,0 "€"
+		displayFolder: 02 - Performance temporelle
+		lineageTag: ec64a8d5-9d1f-444b-ae4d-786d79ef0559
+
+	measure 'Croissance Jour Comparée %' =
+			VAR y = [Année Comparée]
+			RETURN CALCULATE ( [Croissance CA Constant %], Dim_Calendrier[Annee] = y )
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: 02 - Performance temporelle
+		lineageTag: 2b3642eb-9a1a-4fcc-b1c7-445470022a2a
+
+	/// Ex. « 2015 vs 2014 (janv.–juil.) »
+	measure 'Libellé Comparaison' =
+			VAR y = [Année Comparée]
+			VAR moisMax = CALCULATE ( MAX ( Dim_Calendrier[Mois No] ), Dim_Calendrier[Annee] = y, Dim_Calendrier[Avec ventes] = TRUE () )
+			VAR m = SWITCH ( moisMax, 1, "janv.", 2, "févr.", 3, "mars", 4, "avr.", 5, "mai", 6, "juin", 7, "juil.", 8, "août", 9, "sept.", 10, "oct.", 11, "nov.", "" )
+			RETURN y & " vs " & ( y - 1 ) & IF ( moisMax < 12, " (janv.–" & m & ")", "" )
+		displayFolder: 02 - Performance temporelle
+		lineageTag: dceb9fa4-d23a-48b9-b461-8c337307f900
+
+	measure 'Réf Ventes Jour Réseau' = CALCULATE ( [CA Moyen par Jour], REMOVEFILTERS ( Dim_Magasin[ID Magasin], Dim_Magasin[Magasin], Dim_Magasin[Tranche distance concurrence], Dim_Magasin[Distance au concurrent], Dim_Magasin[Assortiment], Dim_Magasin[Type de magasin libellé] ) )
+		formatString: #,0 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: cc538534-96a1-4a10-9286-5d0451a80ec6
+
+	measure 'Écart Ventes Jour Magasin %' = DIVIDE ( [CA Moyen par Jour], [Réf Ventes Jour Réseau] ) - 1
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 15 - Page Magasins
+		lineageTag: a8eb2c37-764b-417d-bae7-22cb8ec12ee2
+
+	measure 'Couleur Barre Magasins' =
+			VAR e = [Écart Ventes Jour Magasin %]
+			RETURN SWITCH ( TRUE (), e >= 0.03, "#A8DDBF", e <= -0.03, "#F4B9B6", "#CDD3DB" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 759f23b4-e165-4b17-9690-af71f2feeae5
+
+	measure 'Couleur Texte Écart Magasin' =
+			VAR e = [Écart Ventes Jour Magasin %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( [CA Moyen par Jour] ), "#5B6676", e >= 0.03, "#3A9E6E", e <= -0.03, "#D9625E", "#5B6676" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 2dc15fe5-fe0b-4bb5-b9ac-dd3273ef2b53
+
+	measure 'Magasin Meilleur ID' =
+			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Magasin[ID Magasin] ), "v", [CA Moyen par Jour] ), NOT ISBLANK ( [v] ) )
+			RETURN MAXX ( TOPN ( 1, t, [v], DESC ), Dim_Magasin[ID Magasin] )
+		displayFolder: 15 - Page Magasins
+		lineageTag: 95449378-0a68-4aa5-b6f1-11f9e66e9a06
+
+	measure 'Magasin Meilleur Ventes' = MAXX ( FILTER ( ADDCOLUMNS ( VALUES ( Dim_Magasin[ID Magasin] ), "v", [CA Moyen par Jour] ), NOT ISBLANK ( [v] ) ), [v] )
+		formatString: #,0 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: ef622fd1-d807-44c7-ad87-6fe96a4c32c1
+
+	measure 'Magasin Moins Bon ID' =
+			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Magasin[ID Magasin] ), "v", [CA Moyen par Jour] ), NOT ISBLANK ( [v] ) )
+			RETURN MAXX ( TOPN ( 1, t, [v], ASC ), Dim_Magasin[ID Magasin] )
+		displayFolder: 15 - Page Magasins
+		lineageTag: 1329e2a5-d20b-4a91-ae58-99ea617be8b8
+
+	measure 'Magasin Moins Bon Ventes' = MINX ( FILTER ( ADDCOLUMNS ( VALUES ( Dim_Magasin[ID Magasin] ), "v", [CA Moyen par Jour] ), NOT ISBLANK ( [v] ) ), [v] )
+		formatString: #,0 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: 401f8d20-2241-49f7-ac8d-ce303e2b3388
+
+	measure 'Magasin Médiane Ventes' = MEDIANX ( FILTER ( ADDCOLUMNS ( VALUES ( Dim_Magasin[ID Magasin] ), "v", [CA Moyen par Jour] ), NOT ISBLANK ( [v] ) ), [v] )
+		formatString: #,0 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: b017f1cd-0508-4135-8426-c64ec94158b9
+
+	measure 'Nb Magasins Classés' = COUNTROWS ( FILTER ( VALUES ( Dim_Magasin[ID Magasin] ), NOT ISBLANK ( [CA Moyen par Jour] ) ) )
+		formatString: #,0
+		displayFolder: 15 - Page Magasins
+		lineageTag: a462d623-fd27-4466-b6dc-fdad8822f5ca
+
+	measure 'Ventes Jour Concurrent Proche' = CALCULATE ( [CA Moyen par Jour], Dim_Magasin[Tranche distance concurrence] = "1. Moins de 500 m" )
+		formatString: #,0 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: 2f688aa7-0c43-48c6-afee-b10c2e020991
+
+	measure 'Ventes Jour Concurrent Loin' = CALCULATE ( [CA Moyen par Jour], Dim_Magasin[Tranche distance concurrence] IN { "2. 500 m à 2 km", "3. 2 à 10 km", "4. Plus de 10 km" } )
+		formatString: #,0 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: 506cafbd-f2f1-4736-8888-220ab9f5e2de
+
+	measure 'Gain Concurrent Proche %' = DIVIDE ( [Ventes Jour Concurrent Proche], [Ventes Jour Concurrent Loin] ) - 1
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 15 - Page Magasins
+		lineageTag: 8d0d638e-0cdb-4c13-b000-80fe0112ecd3
+
+	measure 'Clients Concurrent Proche' = CALCULATE ( [Clients par Jour Ouvert], Dim_Magasin[Tranche distance concurrence] = "1. Moins de 500 m" )
+		formatString: #,0
+		displayFolder: 15 - Page Magasins
+		lineageTag: e26d7e50-a226-43b5-b1dc-8499ea829d80
+
+	measure 'Clients Concurrent Loin' = CALCULATE ( [Clients par Jour Ouvert], Dim_Magasin[Tranche distance concurrence] IN { "2. 500 m à 2 km", "3. 2 à 10 km", "4. Plus de 10 km" } )
+		formatString: #,0
+		displayFolder: 15 - Page Magasins
+		lineageTag: c83b6aba-b1aa-498c-86f7-82f0f95ba18c
+
+	measure 'Ventes Jour Assortiment Étendu' = CALCULATE ( [CA Moyen par Jour], Dim_Magasin[Assortiment] = "Étendu" )
+		formatString: #,0 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: 88709877-c699-4747-bda9-62448db9b1c5
+
+	measure 'Ventes Jour Assortiment Basique' = CALCULATE ( [CA Moyen par Jour], Dim_Magasin[Assortiment] = "Basique" )
+		formatString: #,0 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: 570c99ee-55b9-4707-b638-0f49709b6a9a
+
+	measure 'Gain Assortiment Étendu %' = DIVIDE ( [Ventes Jour Assortiment Étendu], [Ventes Jour Assortiment Basique] ) - 1
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 15 - Page Magasins
+		lineageTag: 067aaf6c-dda1-4353-b742-746a787e278d
+
+	measure 'Panier Assortiment Étendu' = CALCULATE ( [Panier Moyen], Dim_Magasin[Assortiment] = "Étendu" )
+		formatString: #,0.00 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: 2425c4cc-cacc-4e27-aeae-709a2dbe3a69
+
+	measure 'Panier Assortiment Basique' = CALCULATE ( [Panier Moyen], Dim_Magasin[Assortiment] = "Basique" )
+		formatString: #,0.00 "€"
+		displayFolder: 15 - Page Magasins
+		lineageTag: 1ad2461b-9bc0-4133-a78d-203f90ce1871
+
+	measure 'Icone KPIM Meilleur' = imgBadgeEmbeddedAllIcons ( "trophy", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 84bde5e4-7405-40a9-80cb-3614ab41afd2
+		dataCategory: ImageUrl
+
+	measure 'Icone KPIM Écart' = imgBadgeEmbeddedAllIcons ( "arrow-down-up", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: a0838e5f-c36e-41d0-864c-2831dd8ea489
+		dataCategory: ImageUrl
+
+	measure 'Icone KPIM Concurrence' = imgBadgeEmbeddedAllIcons ( "map-pin", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: 9e40bf03-4e2f-488e-8717-da48e45728d4
+		dataCategory: ImageUrl
+
+	measure 'Icone KPIM Assortiment' = imgBadgeEmbeddedAllIcons ( "package", "#E8303F", "#FDECEE", 60, 14, 2 )
+		displayFolder: Icone
+		lineageTag: f1ef371b-0ad0-4eae-95ea-0069eed769d1
+		dataCategory: ImageUrl
+
+	measure 'KPIM Meilleur' = IF ( ISBLANK ( [Magasin Meilleur ID] ), "—", "N° " & [Magasin Meilleur ID] )
+		displayFolder: 15 - Page Magasins
+		lineageTag: ce099094-d82f-4d3e-8851-f1300f9a29a3
+
+	measure 'KPIM Meilleur Sous-titre' =
+			VAR v = [Magasin Meilleur Ventes]
+			RETURN IF ( ISBLANK ( v ), " ", SUBSTITUTE ( FORMAT ( v, "#,0" ) & " € par jour, " & FORMAT ( DIVIDE ( v, [Magasin Médiane Ventes] ), "0.0" ) & " fois un magasin médian", UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 15 - Page Magasins
+		lineageTag: c1eca6c5-0454-49d2-a45d-16e3ed53ffa0
+
+	measure 'KPIM Écart' =
+			VAR r = DIVIDE ( [Magasin Meilleur Ventes], [Magasin Moins Bon Ventes] )
+			RETURN IF ( ISBLANK ( r ), "—", "× " & FORMAT ( r, "0" ) )
+		displayFolder: 15 - Page Magasins
+		lineageTag: 2021c10f-cc11-49ed-a11c-011e00b37e6c
+
+	measure 'KPIM Écart Sous-titre' = IF ( ISBLANK ( [Magasin Moins Bon ID] ), " ", SUBSTITUTE ( "entre le meilleur et le moins bon (n° " & [Magasin Moins Bon ID] & ", " & FORMAT ( [Magasin Moins Bon Ventes], "#,0" ) & " € par jour)", UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 15 - Page Magasins
+		lineageTag: cda38125-ff53-480b-9a29-d73f5d609a27
+
+	measure 'KPIM Concurrence' =
+			VAR g = [Gain Concurrent Proche %]
+			RETURN IF ( ISBLANK ( [Ventes Jour Concurrent Proche] ) || ISBLANK ( [Ventes Jour Concurrent Loin] ), "—", IF ( g >= 0, "▲ ", "▼ " ) & FORMAT ( g, "+0 %;-0 %" ) )
+		displayFolder: 15 - Page Magasins
+		lineageTag: be3870b8-28a0-4ca8-93f1-7b05bc33e3e2
+
+	measure 'KPIM Concurrence Sous-titre' = IF ( ISBLANK ( [Clients Concurrent Proche] ) || ISBLANK ( [Clients Concurrent Loin] ), " ", SUBSTITUTE ( "de ventes : " & FORMAT ( [Clients Concurrent Proche], "#,0" ) & " clients par jour contre " & FORMAT ( [Clients Concurrent Loin], "#,0" ) & " plus loin", UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 15 - Page Magasins
+		lineageTag: a9b5da61-1fbf-4a64-9b5a-29107875040e
+
+	measure 'KPIM Assortiment' =
+			VAR g = [Gain Assortiment Étendu %]
+			RETURN IF ( ISBLANK ( [Ventes Jour Assortiment Étendu] ) || ISBLANK ( [Ventes Jour Assortiment Basique] ), "—", IF ( g >= 0, "▲ ", "▼ " ) & FORMAT ( g, "+0 %;-0 %" ) )
+		displayFolder: 15 - Page Magasins
+		lineageTag: 73116906-dcf1-43a9-b401-d327ffcb7aa1
+
+	measure 'KPIM Assortiment Sous-titre' = IF ( ISBLANK ( [Panier Assortiment Étendu] ) || ISBLANK ( [Panier Assortiment Basique] ), " ", "de ventes : panier de " & FORMAT ( [Panier Assortiment Étendu], "0.00" ) & " € contre " & FORMAT ( [Panier Assortiment Basique], "0.00" ) & " €" )
+		displayFolder: 15 - Page Magasins
+		lineageTag: 47391e18-8819-47e7-b1fe-197902e409d9
+
+	measure 'Couleur KPIM Concurrence' =
+			VAR g = [Gain Concurrent Proche %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( [Ventes Jour Concurrent Proche] ), "#8A94A3", g >= 0.03, "#3A9E6E", g <= -0.03, "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 7b86f2ba-82d9-4543-8ae4-6c7290321891
+
+	measure 'Couleur KPIM Assortiment' =
+			VAR g = [Gain Assortiment Étendu %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( [Ventes Jour Assortiment Étendu] ) || ISBLANK ( [Ventes Jour Assortiment Basique] ), "#8A94A3", g >= 0.03, "#3A9E6E", g <= -0.03, "#D9625E", "#3F4A5A" )
+		displayFolder: 07 - Couleurs dynamiques
+		lineageTag: 65c847ea-804d-4a13-87fd-1a44119c917c
+
+	measure 'Message Clé Magasins Ligne 1' =
+			VAR r = DIVIDE ( [Magasin Meilleur Ventes], [Magasin Moins Bon Ventes] )
+			RETURN IF ( ISBLANK ( r ), "Aucun magasin dans la sélection.", SUBSTITUTE ( "D'un magasin à l'autre, les ventes varient fortement : le meilleur (n° " & [Magasin Meilleur ID] & ") vend " & FORMAT ( [Magasin Meilleur Ventes], "#,0" ) & " € par jour, " & FORMAT ( r, "0" ) & " fois plus que le moins bon (n° " & [Magasin Moins Bon ID] & ").", UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 15 - Page Magasins
+		lineageTag: 78759bb9-f639-4987-92f2-264089b2ed71
+
+	measure 'Message Clé Magasins Ligne 2' =
+			VAR gc = [Gain Concurrent Proche %]
+			VAR ga = [Gain Assortiment Étendu %]
+			VAR p1 = IF ( NOT ISBLANK ( [Ventes Jour Concurrent Proche] ) && NOT ISBLANK ( [Ventes Jour Concurrent Loin] ), "un concurrent à moins de 500 m va avec plus de clients (" & FORMAT ( gc, "+0 %;-0 %" ) & " de ventes)" )
+			VAR p2 = IF ( NOT ISBLANK ( [Ventes Jour Assortiment Étendu] ) && NOT ISBLANK ( [Ventes Jour Assortiment Basique] ), "un assortiment étendu avec un panier plus élevé (" & FORMAT ( ga, "+0 %;-0 %" ) & ")" )
+			RETURN SWITCH ( TRUE (), NOT ISBLANK ( p1 ) && NOT ISBLANK ( p2 ), "→ Deux points communs aux magasins qui vendent le plus : " & p1 & ", " & p2 & ".", NOT ISBLANK ( p1 ), "→ " & UPPER ( LEFT ( p1, 1 ) ) & MID ( p1, 2, 300 ) & ".", NOT ISBLANK ( p2 ), "→ " & UPPER ( LEFT ( p2, 1 ) ) & MID ( p2, 2, 300 ) & ".", " " )
+		displayFolder: 15 - Page Magasins
+		lineageTag: 971a8c89-8546-4ba8-84f4-ff820f4f0df0
+
+	measure 'Titre Graphique Concurrence' =
+			VAR g = [Gain Concurrent Proche %]
+			VAR plusClients = [Clients Concurrent Proche] > [Clients Concurrent Loin]
+			RETURN IF ( ISBLANK ( [Ventes Jour Concurrent Proche] ) || ISBLANK ( [Ventes Jour Concurrent Loin] ) || ABS ( g ) < 0.03, "① Ventes d'un magasin par jour selon la distance au concurrent le plus proche", "① À moins de 500 m d'un concurrent, un magasin vend " & FORMAT ( ABS ( g ), "0 %" ) & IF ( g > 0, " de plus", " de moins" ) & IF ( plusClients, ", grâce à davantage de clients", "" ) )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 899485d9-ba23-46fa-b574-2d1e1ba8d547
+
+	measure 'Titre Graphique Assortiment' =
+			VAR g = [Gain Assortiment Étendu %]
+			RETURN IF ( ISBLANK ( [Ventes Jour Assortiment Étendu] ) || ISBLANK ( [Ventes Jour Assortiment Basique] ) || ABS ( g ) < 0.03, "② Ventes d'un magasin par jour selon l'assortiment", "② Un assortiment étendu vend " & FORMAT ( ABS ( g ), "0 %" ) & IF ( g > 0, " de plus qu'un basique, grâce à un panier plus élevé", " de moins qu'un basique" ) )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 29a9647f-e182-4a99-8adc-a1a16a76f9c6
+
+	measure 'Titre Tableau Magasins' = IF ( ISBLANK ( [Magasin Meilleur ID] ), "③ Les magasins classés du meilleur au moins bon", SUBSTITUTE ( "③ Les " & FORMAT ( [Nb Magasins Classés], "#,0" ) & " magasins classés : le n° " & [Magasin Meilleur ID] & " en tête avec " & FORMAT ( [Magasin Meilleur Ventes], "#,0" ) & " € par jour, le n° " & [Magasin Moins Bon ID] & " en dernier avec " & FORMAT ( [Magasin Moins Bon Ventes], "#,0" ) & " €", UNICHAR ( 8239 ), UNICHAR ( 160 ) ) )
+		displayFolder: 09 - Titres et textes
+		lineageTag: 8cf49070-457f-4059-8880-40f5c77f9859
 
 	column x
 		isHidden

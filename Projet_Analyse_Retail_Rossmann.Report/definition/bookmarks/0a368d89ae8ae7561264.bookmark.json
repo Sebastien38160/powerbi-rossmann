@@ -1,0 +1,124 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.2.0/schema.json",
+  "displayName": "% Efficacité Promo",
+  "name": "0a368d89ae8ae7561264",
+  "options": {
+    "targetVisualNames": [
+      "ecca86d2167a015995c2"
+    ]
+  },
+  "explorationState": {
+    "version": "1.3",
+    "activeSection": "1e6c8fc31c2a1a1ab90e",
+    "sections": {
+      "1e6c8fc31c2a1a1ab90e": {
+        "visualContainers": {
+          "c4591311a30d5daa55dd": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "objects": {}
+            }
+          },
+          "7b29ca1503d13b3cf4a0": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "a5631d23b0b1da621520",
+                  "type": "Categorical",
+                  "expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Dim_Magasin"
+                        }
+                      },
+                      "Property": "Type de magasin"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "advancedSlicerVisual",
+              "objects": {}
+            }
+          },
+          "6bba38685164d5f780c8": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "71704975a102c03a6a3c",
+                  "type": "Advanced",
+                  "expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Dim_Calendrier"
+                        }
+                      },
+                      "Property": "Annee"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "advancedSlicerVisual",
+              "objects": {}
+            }
+          },
+          "a0b4df61d27dbc030259": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "ed81db18000082300841",
+                  "type": "Categorical",
+                  "expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Dim_Calendrier"
+                        }
+                      },
+                      "Property": "Trimestre"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "advancedSlicerVisual",
+              "objects": {}
+            }
+          },
+          "768e2f1557a803658a42": {
+            "singleVisual": {
+              "visualType": "pageNavigator",
+              "objects": {}
+            }
+          }
+        }
+      }
+    },
+    "objects": {
+      "merge": {
+        "outspacePane": [
+          {
+            "properties": {
+              "expanded": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

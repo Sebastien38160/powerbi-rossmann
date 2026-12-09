@@ -1,0 +1,4 @@
+/// Dossier contenant train.csv, store.csv et test.csv (jeu Kaggle Rossmann). Terminer par une barre oblique inverse.
+expression DossierSource = "C:\Users\sebas\Downloads\archive\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 28793ecb-b210-4d96-b121-d7d6cb07252b
+
